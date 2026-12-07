@@ -337,9 +337,9 @@ class _SendState extends State<Send> {
                     SizedBox(height: 14.h),
                     Text(
                       _accountHandler.accountBalance > 0
-                          ? 'Demo only — the predefined account balance and '
-                              'history will be updated; no real money will be sent.'
-                          : 'Add funds to the demo account before sending.',
+                          ? 'Account Balance will be updated and transaction'
+                              'history will be updated.'
+                          : 'Add funds to the account before sending.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.blueGrey.shade500,

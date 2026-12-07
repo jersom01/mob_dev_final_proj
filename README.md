@@ -13,9 +13,11 @@ A Flutter e-wallet app prototype.
 After this project has been uploaded to GitHub, replace `<username>` and
 `<repository>` below with the GitHub account and repository name:
 
+- Init git on your local device
+- setup CD
+
 ```powershell
-git clone https://github.com/<username>/<repository>.git
-cd <repository>
+git clone https://github.com/jersom01/mob_dev_final_proj.git
 flutter pub get
 ```
 
