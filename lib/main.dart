@@ -240,7 +240,7 @@ class _MyWidgetState extends State<MyWidget> {
                                   _accountHandler.accountBalance + amount,
                                 );
                                 _accountHandler.transactionHistory(
-                                  'Loan of \$${amount.toStringAsFixed(2)} from '
+                                  'Borrowed \$${amount.toStringAsFixed(2)} from '
                                   '$provider',
                                 );
                                 _borrowedByProvider[provider] =

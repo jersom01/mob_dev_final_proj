@@ -14,6 +14,7 @@ import 'package:mob_dev_final_proj/dashboard_screens/rewards.dart';
 
 Widget app(Widget screen) => ScreenUtilInit(
   designSize: const Size(390, 844),
+  fontSizeResolver: FontSizeResolvers.height,
   builder: (context, child) => MaterialApp(home: screen),
 );
 

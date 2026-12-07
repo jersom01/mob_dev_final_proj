@@ -32,7 +32,7 @@ class _BorrowState extends State<Borrow> {
     String? error;
     if (!validGmail) {
       error = 'Enter a valid Gmail address.';
-    } else if (amount == null || amount <= 0) {
+    } else if (amount == null || !amount.isFinite || amount <= 0) {
       error = 'Enter a valid amount greater than 0.';
     } else if (amount > remainingLimit) {
       error =
