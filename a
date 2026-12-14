@@ -1,0 +1,1277 @@
+warning: in the working copy of 'pubspec.lock', LF will be replaced by CRLF the next time Git touches it
+[1mdiff --git a/README.md b/README.md[m
+[1mindex 84f25f5..afcff2e 100644[m
+[1m--- a/README.md[m
+[1m+++ b/README.md[m
+[36m@@ -13,9 +13,11 @@[m [mA Flutter e-wallet app prototype.[m
+ After this project has been uploaded to GitHub, replace `<username>` and[m
+ `<repository>` below with the GitHub account and repository name:[m
+ [m
+[32m+[m[32m- Init git on your local device[m
+[32m+[m[32m- setup CD[m
+[32m+[m
+ ```powershell[m
+[31m-git clone https://github.com/<username>/<repository>.git[m
+[31m-cd <repository>[m
+[32m+[m[32mgit clone https://github.com/jersom01/mob_dev_final_proj.git[m
+ flutter pub get[m
+ ```[m
+ [m
+[1mdiff --git a/images/aji_suresca.png b/images/aji_suresca.png[m
+[1mdeleted file mode 100644[m
+[1mindex 87386cc..0000000[m
+Binary files a/images/aji_suresca.png and /dev/null differ
+[1mdiff --git a/lib/aji_cash_page.dart b/lib/aji_cash_page.dart[m
+[1mindex 0ad84c4..61332e9 100644[m
+[1m--- a/lib/aji_cash_page.dart[m
+[1m+++ b/lib/aji_cash_page.dart[m
+[36m@@ -1,6 +1,6 @@[m
+ import 'package:flutter/material.dart';[m
+ import 'package:flutter_screenutil/flutter_screenutil.dart';[m
+[31m-import 'navbar/profile.dart';[m
+[32m+[m
+ import 'navbar/transaction_history.dart';[m
+ [m
+ class AjiCashPage extends StatelessWidget {[m
+[36m@@ -61,6 +61,7 @@[m [mclass AjiCashPage extends StatelessWidget {[m
+             ),[m
+             selectedIndex: selectedIndex,[m
+             onDestinationSelected: (index) {[m
+[32m+[m[32m              if (index == selectedIndex && index != 0) return;[m
+               if (index == 0) {[m
+                 Navigator.of(context).popUntil((route) => route.isFirst);[m
+               }[m
+[36m@@ -73,7 +74,7 @@[m [mclass AjiCashPage extends StatelessWidget {[m
+               if (index == 2) {[m
+                 Navigator.pushReplacement([m
+                   context,[m
+[31m-                  MaterialPageRoute(builder: (_) => const Profile()),[m
+[32m+[m[32m                  MaterialPageRoute(builder: (_) => const _ProfilePage()),[m
+                 );[m
+               }[m
+             },[m
+[36m@@ -94,3 +95,10 @@[m [mclass AjiCashPage extends StatelessWidget {[m
+     );[m
+   }[m
+ }[m
+[32m+[m
+[32m+[m[32mclass _ProfilePage extends StatelessWidget {[m
+[32m+[m[32m  const _ProfilePage();[m
+[32m+[m[32m  @override[m
+[32m+[m[32m  Widget build(BuildContext context) =>[m
+[32m+[m[32m      const AjiCashPage(title: 'Profile', selectedIndex: 2);[m
+[32m+[m[32m}[m
+[1mdiff --git a/lib/controller/account_handler.dart b/lib/controller/account_handler.dart[m
+[1mindex fbd9a71..d94a049 100644[m
+[1m--- a/lib/controller/account_handler.dart[m
+[1m+++ b/lib/controller/account_handler.dart[m
+[36m@@ -12,7 +12,7 @@[m [mclass AccountHandler {[m
+ [m
+   AccountHandler._()[m
+     : accountId = '0001',[m
+[31m-      accountHolderName = 'Aji Felicity Suresca',[m
+[32m+[m[32m      accountHolderName = 'John Michael Suresca',[m
+       accountBalance = 0.0,[m
+       accountType = 'Savings';[m
+ [m
+[1mdiff --git a/lib/dashboard_screens/borrow.dart b/lib/dashboard_screens/borrow.dart[m
+[1mindex 9ea570a..43069a0 100644[m
+[1m--- a/lib/dashboard_screens/borrow.dart[m
+[1m+++ b/lib/dashboard_screens/borrow.dart[m
+[36m@@ -1,6 +1,8 @@[m
+ import 'package:flutter/material.dart';[m
+ import 'package:flutter_screenutil/flutter_screenutil.dart';[m
+ [m
+[32m+[m[32mimport '../controller/account_handler.dart';[m
+[32m+[m
+ class Borrow extends StatefulWidget {[m
+   const Borrow({[m
+     super.key,[m
+[36m@@ -18,8 +20,10 @@[m [mclass Borrow extends StatefulWidget {[m
+ class _BorrowState extends State<Borrow> {[m
+   final _emailController = TextEditingController();[m
+   final _amountController = TextEditingController();[m
+[32m+[m[32m  bool _confirming = false;[m
+ [m
+   void _confirmLoan(BuildContext dialogContext, String provider) {[m
+[32m+[m[32m    if (_confirming) return;[m
+     final email = _emailController.text.trim();[m
+     final amountText = _amountController.text.trim().replaceAll(',', '');[m
+     final amount = double.tryParse(amountText);[m
+[36m@@ -32,8 +36,10 @@[m [mclass _BorrowState extends State<Borrow> {[m
+     String? error;[m
+     if (!validGmail) {[m
+       error = 'Enter a valid Gmail address.';[m
+[31m-    } else if (amount == null || amount <= 0) {[m
+[32m+[m[32m    } else if (amount == null || !amount.isFinite || amount <= 0) {[m
+       error = 'Enter a valid amount greater than 0.';[m
+[32m+[m[32m    } else if (!(AccountHandler().accountBalance + amount).isFinite) {[m
+[32m+[m[32m      error = 'The resulting balance must be finite.';[m
+     } else if (amount > remainingLimit) {[m
+       error =[m
+           'This provider has only ${remainingLimit.toStringAsFixed(2)} remaining.';[m
+[36m@@ -47,6 +53,7 @@[m [mclass _BorrowState extends State<Borrow> {[m
+       return;[m
+     }[m
+ [m
+[32m+[m[32m    _confirming = true;[m
+     widget.onLoanConfirmed?.call(provider, amount!);[m
+     Navigator.pop(dialogContext);[m
+     messenger[m
+[36m@@ -70,6 +77,7 @@[m [mclass _BorrowState extends State<Borrow> {[m
+     _emailController.clear();[m
+     _amountController.clear();[m
+ [m
+[32m+[m[32m    _confirming = false;[m
+     await showDialog<void>([m
+       context: context,[m
+       barrierDismissible: true,[m
+[1mdiff --git a/lib/dashboard_screens/deposit.dart b/lib/dashboard_screens/deposit.dart[m
+[1mindex b989d5c..7b429a4 100644[m
+[1m--- a/lib/dashboard_screens/deposit.dart[m
+[1m+++ b/lib/dashboard_screens/deposit.dart[m
+[36m@@ -1,8 +1,296 @@[m
+ import 'package:flutter/material.dart';[m
+[32m+[m[32mimport 'package:flutter_screenutil/flutter_screenutil.dart';[m
+[32m+[m
+ import '../aji_cash_page.dart';[m
+[32m+[m[32mimport '../controller/account_handler.dart';[m
+ [m
+[31m-class Deposit extends StatelessWidget {[m
+[32m+[m[32mclass Deposit extends StatefulWidget {[m
+   const Deposit({super.key});[m
+[32m+[m
+[32m+[m[32m  @override[m
+[32m+[m[32m  State<Deposit> createState() => _DepositState();[m
+[32m+[m[32m}[m
+[32m+[m
+[32m+[m[32mclass _DepositState extends State<Deposit> {[m
+[32m+[m[32m  final _formKey = GlobalKey<FormState>();[m
+[32m+[m[32m  final _amountController = TextEditingController();[m
+[32m+[m[32m  final _accountHandler = AccountHandler();[m
+[32m+[m[32m  bool _processing = false;[m
+[32m+[m
+[32m+[m[32m  String? _validateAmount(String? value) {[m
+[32m+[m[32m    final text = value?.trim() ?? '';[m
+[32m+[m[32m    if (text.isEmpty) return 'Enter a deposit amount.';[m
+[32m+[m[32m    final amount = double.tryParse(text);[m
+[32m+[m[32m    if (amount == null || !amount.isFinite || amount <= 0) {[m
+[32m+[m[32m      return 'Enter an amount greater than 0.';[m
+[32m+[m[32m    }[m
+[32m+[m[32m    final balance = _accountHandler.accountBalance;[m
+[32m+[m[32m    if (!balance.isFinite || balance < 0 || !(balance + amount).isFinite) {[m
+[32m+[m[32m      return 'The resulting balance must be finite.';[m
+[32m+[m[32m    }[m
+[32m+[m[32m    return null;[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  Future<void> _reviewDeposit() async {[m
+[32m+[m[32m    if (!(_formKey.currentState?.validate() ?? false)) return;[m
+[32m+[m[32m    final amount = double.parse(_amountController.text.trim());[m
+[32m+[m[32m    final balance = _accountHandler.accountBalance;[m
+[32m+[m[32m    await showDialog<void>([m
+[32m+[m[32m      context: context,[m
+[32m+[m[32m      builder:[m
+[32m+[m[32m          (dialogContext) => AlertDialog([m
+[32m+[m[32m            backgroundColor: Colors.blueGrey.shade900,[m
+[32m+[m[32m            title: Text([m
+[32m+[m[32m              'Deposit preview',[m
+[32m+[m[32m              style: TextStyle([m
+[32m+[m[32m                color: Colors.blueGrey.shade100,[m
+[32m+[m[32m                fontFamily: 'Montserrat',[m
+[32m+[m[32m                fontWeight: FontWeight.bold,[m
+[32m+[m[32m                fontSize: 20.sp,[m
+[32m+[m[32m              ),[m
+[32m+[m[32m            ),[m
+[32m+[m[32m            content: Column([m
+[32m+[m[32m              mainAxisSize: MainAxisSize.min,[m
+[32m+[m[32m              crossAxisAlignment: CrossAxisAlignment.start,[m
+[32m+[m[32m              children: [[m
+[32m+[m[32m                _previewRow('Current account balance', balance),[m
+[32m+[m[32m                SizedBox(height: 10.h),[m
+[32m+[m[32m                _previewRow('Deposit amount', amount),[m
+[32m+[m[32m                SizedBox(height: 10.h),[m
+[32m+[m[32m                _previewRow('New balance', balance + amount),[m
+[32m+[m[32m              ],[m
+[32m+[m[32m            ),[m
+[32m+[m[32m            actions: [[m
+[32m+[m[32m              TextButton([m
+[32m+[m[32m                onPressed: () => Navigator.pop(dialogContext),[m
+[32m+[m[32m                child: Text([m
+[32m+[m[32m                  'Cancel',[m
+[32m+[m[32m                  style: TextStyle([m
+[32m+[m[32m                    color: Colors.blueGrey.shade200,[m
+[32m+[m[32m                    fontFamily: 'Montserrat',[m
+[32m+[m[32m                  ),[m
+[32m+[m[32m                ),[m
+[32m+[m[32m              ),[m
+[32m+[m[32m              ElevatedButton([m
+[32m+[m[32m                onPressed: () => _confirmDeposit(dialogContext, amount),[m
+[32m+[m[32m                style: ElevatedButton.styleFrom([m
+[32m+[m[32m                  backgroundColor: Colors.blueGrey.shade300,[m
+[32m+[m[32m                  foregroundColor: Colors.black,[m
+[32m+[m[32m                ),[m
+[32m+[m[32m                child: const Text('Confirm deposit'),[m
+[32m+[m[32m              ),[m
+[32m+[m[32m            ],[m
+[32m+[m[32m          ),[m
+[32m+[m[32m    );[m
+[32m+[m[32m    _processing = false;[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  Widget _previewRow(String label, double amount) {[m
+[32m+[m[32m    return Column([m
+[32m+[m[32m      crossAxisAlignment: CrossAxisAlignment.start,[m
+[32m+[m[32m      children: [[m
+[32m+[m[32m        Text([m
+[32m+[m[32m          label,[m
+[32m+[m[32m          style: TextStyle(color: Colors.blueGrey.shade400, fontSize: 12.sp),[m
+[32m+[m[32m        ),[m
+[32m+[m[32m        SizedBox(height: 3.h),[m
+[32m+[m[32m        Text([m
+[32m+[m[32m          '\$${amount.toStringAsFixed(2)}',[m
+[32m+[m[32m          style: TextStyle(color: Colors.blueGrey.shade100, fontSize: 15.sp),[m
+[32m+[m[32m        ),[m
+[32m+[m[32m      ],[m
+[32m+[m[32m    );[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  void _confirmDeposit(BuildContext dialogContext, double amount) {[m
+[32m+[m[32m    if (_processing) return;[m
+[32m+[m[32m    _processing = true;[m
+[32m+[m[32m    final balance = _accountHandler.accountBalance;[m
+[32m+[m[32m    final newBalance = balance + amount;[m
+[32m+[m[32m    if (!amount.isFinite ||[m
+[32m+[m[32m        amount <= 0 ||[m
+[32m+[m[32m        !balance.isFinite ||[m
+[32m+[m[32m        balance < 0 ||[m
+[32m+[m[32m        !newBalance.isFinite) {[m
+[32m+[m[32m      Navigator.pop(dialogContext);[m
+[32m+[m[32m      _formKey.currentState?.validate();[m
+[32m+[m[32m      ScaffoldMessenger.of(context)[m
+[32m+[m[32m        ..hideCurrentSnackBar()[m
+[32m+[m[32m        ..showSnackBar([m
+[32m+[m[32m          const SnackBar(content: Text('Unable to deposit this amount.')),[m
+[32m+[m[32m        );[m
+[32m+[m[32m      return;[m
+[32m+[m[32m    }[m
+[32m+[m[32m    _accountHandler.updateAccountBalance(newBalance);[m
+[32m+[m[32m    _accountHandler.transactionHistory([m
+[32m+[m[32m      'Deposited \$${amount.toStringAsFixed(2)}',[m
+[32m+[m[32m    );[m
+[32m+[m[32m    Navigator.pop(dialogContext);[m
+[32m+[m[32m    _amountController.clear();[m
+[32m+[m[32m    setState(() {});[m
+[32m+[m[32m    ScaffoldMessenger.of(context)[m
+[32m+[m[32m      ..hideCurrentSnackBar()[m
+[32m+[m[32m      ..showSnackBar([m
+[32m+[m[32m        const SnackBar(content: Text('Deposit completed successfully.')),[m
+[32m+[m[32m      );[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  @override[m
+[32m+[m[32m  void dispose() {[m
+[32m+[m[32m    _amountController.dispose();[m
+[32m+[m[32m    super.dispose();[m
+[32m+[m[32m  }[m
+[32m+[m
+   @override[m
+[31m-  Widget build(BuildContext context) => const AjiCashPage(title: 'Deposit');[m
+[32m+[m[32m  Widget build(BuildContext context) {[m
+[32m+[m[32m    return AjiCashPage([m
+[32m+[m[32m      title: 'Deposit',[m
+[32m+[m[32m      body: SafeArea([m
+[32m+[m[32m        child: SingleChildScrollView([m
+[32m+[m[32m          padding: EdgeInsets.all(16.r),[m
+[32m+[m[32m          child: Center([m
+[32m+[m[32m            child: ConstrainedBox([m
+[32m+[m[32m              constraints: BoxConstraints(maxWidth: 520.w),[m
+[32m+[m[32m              child: Form([m
+[32m+[m[32m                key: _formKey,[m
+[32m+[m[32m                child: Column([m
+[32m+[m[32m                  crossAxisAlignment: CrossAxisAlignment.stretch,[m
+[32m+[m[32m                  children: [[m
+[32m+[m[32m                    Text([m
+[32m+[m[32m                      'Deposit money',[m
+[32m+[m[32m                      style: TextStyle([m
+[32m+[m[32m                        color: Colors.blueGrey.shade100,[m
+[32m+[m[32m                        fontFamily: 'Montserrat',[m
+[32m+[m[32m                        fontWeight: FontWeight.bold,[m
+[32m+[m[32m                        fontSize: 24.sp,[m
+[32m+[m[32m                      ),[m
+[32m+[m[32m                    ),[m
+[32m+[m[32m                    SizedBox(height: 6.h),[m
+[32m+[m[32m                    Text([m
+[32m+[m[32m                      'Add funds to your AjiCash account.',[m
+[32m+[m[32m                      style: TextStyle([m
+[32m+[m[32m                        color: Colors.blueGrey.shade400,[m
+[32m+[m[32m                        fontSize: 14.sp,[m
+[32m+[m[32m                      ),[m
+[32m+[m[32m                    ),[m
+[32m+[m[32m                    SizedBox(height: 20.h),[m
+[32m+[m[32m                    Container([m
+[32m+[m[32m                      padding: EdgeInsets.all(15.r),[m
+[32m+[m[32m                      decoration: BoxDecoration([m
+[32m+[m[32m                        color: Colors.blueGrey.shade500,[m
+[32m+[m[32m                        borderRadius: BorderRadius.circular(15.r),[m
+[32m+[m[32m                      ),[m
+[32m+[m[32m                      child: Column([m
+[32m+[m[32m                        crossAxisAlignment: CrossAxisAlignment.start,[m
+[32m+[m[32m                        children: [[m
+[32m+[m[32m                          Text([m
+[32m+[m[32m                            'Your AjiCash Balance:',[m
+[32m+[m[32m                            style: TextStyle([m
+[32m+[m[32m                              fontFamily: 'Montserrat',[m
+[32m+[m[32m                              fontSize: 16.sp,[m
+[32m+[m[32m                            ),[m
+[32m+[m[32m                          ),[m
+[32m+[m[32m                          SizedBox(height: 4.h),[m
+[32m+[m[32m                          Text([m
+[32m+[m[32m                            '\$${_accountHandler.accountBalance.toStringAsFixed(2)}',[m
+[32m+[m[32m                            style: TextStyle([m
+[32m+[m[32m                              fontSize: 34.sp,[m
+[32m+[m[32m                              fontWeight: FontWeight.bold,[m
+[32m+[m[32m                            ),[m
+[32m+[m[32m                          ),[m
+[32m+[m[32m                        ],[m
+[32m+[m[32m                      ),[m
+[32m+[m[32m                    ),[m
+[32m+[m[32m                    SizedBox(height: 20.h),[m
+[32m+[m[32m                    Container([m
+[32m+[m[32m                      padding: EdgeInsets.all(16.r),[m
+[32m+[m[32m                      decoration: BoxDecoration([m
+[32m+[m[32m                        color: Colors.blueGrey.shade800.withValues(alpha: 0.35),[m
+[32m+[m[32m                        borderRadius: BorderRadius.circular(16.r),[m
+[32m+[m[32m                        border: Border.all([m
+[32m+[m[32m                          color: Colors.blueGrey.shade700,[m
+[32m+[m[32m                          width: 1.w,[m
+[32m+[m[32m                        ),[m
+[32m+[m[32m                      ),[m
+[32m+[m[32m                      child: Column([m
+[32m+[m[32m                        crossAxisAlignment: CrossAxisAlignment.stretch,[m
+[32m+[m[32m                        children: [[m
+[32m+[m[32m                          TextFormField([m
+[32m+[m[32m                            controller: _amountController,[m
+[32m+[m[32m                            keyboardType: const TextInputType.numberWithOptions([m
+[32m+[m[32m                              decimal: true,[m
+[32m+[m[32m                            ),[m
+[32m+[m[32m                            validator: _validateAmount,[m
+[32m+[m[32m                            style: TextStyle([m
+[32m+[m[32m                              color: Colors.blueGrey.shade100,[m
+[32m+[m[32m                              fontSize: 15.sp,[m
+[32m+[m[32m                            ),[m
+[32m+[m[32m                            decoration: InputDecoration([m
+[32m+[m[32m                              hintText: '0.00',[m
+[32m+[m[32m                              hintStyle: TextStyle([m
+[32m+[m[32m                                color: Colors.blueGrey.shade500,[m
+[32m+[m[32m                                fontSize: 14.sp,[m
+[32m+[m[32m                              ),[m
+[32m+[m[32m                              prefixText: '\$ ',[m
+[32m+[m[32m                              labelText: 'Deposit amount',[m
+[32m+[m[32m                              labelStyle: TextStyle([m
+[32m+[m[32m                                color: Colors.blueGrey.shade200,[m
+[32m+[m[32m                                fontFamily: 'Montserrat',[m
+[32m+[m[32m                                fontSize: 14.sp,[m
+[32m+[m[32m                              ),[m
+[32m+[m[32m                              prefixIcon: Icon([m
+[32m+[m[32m                                Icons.payments_outlined,[m
+[32m+[m[32m                                color: Colors.blueGrey.shade300,[m
+[32m+[m[32m                              ),[m
+[32m+[m[32m                              filled: true,[m
+[32m+[m[32m                              fillColor: Colors.blueGrey.shade900,[m
+[32m+[m[32m                              border: OutlineInputBorder([m
+[32m+[m[32m                                borderRadius: BorderRadius.circular(12.r),[m
+[32m+[m[32m                                borderSide: BorderSide([m
+[32m+[m[32m                                  color: Colors.blueGrey.shade700,[m
+[32m+[m[32m                                ),[m
+[32m+[m[32m                              ),[m
+[32m+[m[32m                              enabledBorder: OutlineInputBorder([m
+[32m+[m[32m                                borderRadius: BorderRadius.circular(12.r),[m
+[32m+[m[32m                                borderSide: BorderSide([m
+[32m+[m[32m                                  color: Colors.blueGrey.shade700,[m
+[32m+[m[32m                                ),[m
+[32m+[m[32m                              ),[m
+[32m+[m[32m                            ),[m
+[32m+[m[32m                          ),[m
+[32m+[m[32m                          SizedBox(height: 16.h),[m
+[32m+[m[32m                          SizedBox([m
+[32m+[m[32m                            height: 50.h,[m
+[32m+[m[32m                            child: ElevatedButton.icon([m
+[32m+[m[32m                              onPressed: _reviewDeposit,[m
+[32m+[m[32m                              icon: const Icon(Icons.arrow_forward),[m
+[32m+[m[32m                              label: Text([m
+[32m+[m[32m                                'Review deposit',[m
+[32m+[m[32m                                style: TextStyle([m
+[32m+[m[32m                                  fontFamily: 'Montserrat',[m
+[32m+[m[32m                                  fontWeight: FontWeight.bold,[m
+[32m+[m[32m                                  fontSize: 15.sp,[m
+[32m+[m[32m                                ),[m
+[32m+[m[32m                              ),[m
+[32m+[m[32m                              style: ElevatedButton.styleFrom([m
+[32m+[m[32m                                backgroundColor: Colors.blueGrey.shade300,[m
+[32m+[m[32m                                foregroundColor: Colors.black,[m
+[32m+[m[32m                                shape: RoundedRectangleBorder([m
+[32m+[m[32m                                  borderRadius: BorderRadius.circular(12.r),[m
+[32m+[m[32m                                ),[m
+[32m+[m[32m                              ),[m
+[32m+[m[32m                            ),[m
+[32m+[m[32m                          ),[m
+[32m+[m[32m                        ],[m
+[32m+[m[32m                      ),[m
+[32m+[m[32m                    ),[m
+[32m+[m[32m                  ],[m
+[32m+[m[32m                ),[m
+[32m+[m[32m              ),[m
+[32m+[m[32m            ),[m
+[32m+[m[32m          ),[m
+[32m+[m[32m        ),[m
+[32m+[m[32m      ),[m
+[32m+[m[32m    );[m
+[32m+[m[32m  }[m
+ }[m
+[1mdiff --git a/lib/dashboard_screens/load.dart b/lib/dashboard_screens/load.dart[m
+[1mindex 2e7ae5a..81916f9 100644[m
+[1m--- a/lib/dashboard_screens/load.dart[m
+[1m+++ b/lib/dashboard_screens/load.dart[m
+[36m@@ -315,9 +315,8 @@[m [mclass _LoadState extends State<Load> {[m
+                     SizedBox(height: 14.h),[m
+                     Text([m
+                       hasBalance[m
+[31m-                          ? 'Demo only — the account balance and history will '[m
+[31m-                              'be updated; no real load will be purchased.'[m
+[31m-                          : 'Add funds to the demo account before buying load.',[m
+[32m+[m[32m                          ? 'Account Balance and transaction history will be updated.'[m
+[32m+[m[32m                          : 'Add funds to the account before buying load.',[m
+                       textAlign: TextAlign.center,[m
+                       style: TextStyle([m
+                         color: Colors.blueGrey.shade500,[m
+[1mdiff --git a/lib/dashboard_screens/send.dart b/lib/dashboard_screens/send.dart[m
+[1mindex bcb3afb..595746b 100644[m
+[1m--- a/lib/dashboard_screens/send.dart[m
+[1m+++ b/lib/dashboard_screens/send.dart[m
+[36m@@ -337,9 +337,9 @@[m [mclass _SendState extends State<Send> {[m
+                     SizedBox(height: 14.h),[m
+                     Text([m
+                       _accountHandler.accountBalance > 0[m
+[31m-                          ? 'Demo only — the predefined account balance and '[m
+[31m-                              'history will be updated; no real money will be sent.'[m
+[31m-                          : 'Add funds to the demo account before sending.',[m
+[32m+[m[32m                          ? 'Account Balance will be updated and transaction'[m
+[32m+[m[32m                              'history will be updated.'[m
+[32m+[m[32m                          : 'Add funds to the account before sending.',[m
+                       textAlign: TextAlign.center,[m
+                       style: TextStyle([m
+                         color: Colors.blueGrey.shade500,[m
+[1mdiff --git a/lib/main.dart b/lib/main.dart[m
+[1mindex 9fdceaf..d9b70b2 100644[m
+[1m--- a/lib/main.dart[m
+[1m+++ b/lib/main.dart[m
+[36m@@ -236,6 +236,9 @@[m [mclass _MyWidgetState extends State<MyWidget> {[m
+                                 _accountHandler.updateAccountBalance([m
+                                   _accountHandler.accountBalance + amount,[m
+                                 );[m
+[32m+[m[32m                                _accountHandler.transactionHistory([m
+[32m+[m[32m                                  'Borrowed \$${amount.toStringAsFixed(2)} from $provider',[m
+[32m+[m[32m                                );[m
+                                 _borrowedByProvider[provider] =[m
+                                     (_borrowedByProvider[provider] ?? 0) +[m
+                                     amount;[m
+[1mdiff --git a/lib/navbar/profile.dart b/lib/navbar/profile.dart[m
+[1mindex f224817..5a8aaf7 100644[m
+[1m--- a/lib/navbar/profile.dart[m
+[1m+++ b/lib/navbar/profile.dart[m
+[36m@@ -1,183 +1,8 @@[m
+ import 'package:flutter/material.dart';[m
+[31m-import 'package:flutter_screenutil/flutter_screenutil.dart';[m
+ import '../aji_cash_page.dart';[m
+[31m-import '../controller/account_handler.dart';[m
+ [m
+ class Profile extends StatelessWidget {[m
+   const Profile({super.key});[m
+[31m-[m
+   @override[m
+[31m-  Widget build(BuildContext context) {[m
+[31m-    // AccountHandler() is a singleton: every call returns the same demo account.[m
+[31m-    final account = AccountHandler();[m
+[31m-[m
+[31m-    return AjiCashPage([m
+[31m-      title: 'Profile',[m
+[31m-      selectedIndex: 2,[m
+[31m-      body: SafeArea([m
+[31m-        child: SingleChildScrollView([m
+[31m-          padding: EdgeInsets.all(16.r),[m
+[31m-          child: Center([m
+[31m-            child: ConstrainedBox([m
+[31m-              constraints: BoxConstraints(maxWidth: 520.w),[m
+[31m-              child: Column([m
+[31m-                crossAxisAlignment: CrossAxisAlignment.stretch,[m
+[31m-                children: [[m
+[31m-                  _headerCard(account),[m
+[31m-                  SizedBox(height: 16.h),[m
+[31m-                  _balanceCard(account),[m
+[31m-                  SizedBox(height: 16.h),[m
+[31m-                  _detailsCard(account),[m
+[31m-                ],[m
+[31m-              ),[m
+[31m-            ),[m
+[31m-          ),[m
+[31m-        ),[m
+[31m-      ),[m
+[31m-    );[m
+[31m-  }[m
+[31m-[m
+[31m-  // Who the account belongs to.[m
+[31m-  Widget _headerCard(AccountHandler account) {[m
+[31m-    return Container([m
+[31m-      padding: EdgeInsets.all(16.r),[m
+[31m-      decoration: BoxDecoration([m
+[31m-        color: Colors.blueGrey.shade800.withValues(alpha: 0.35),[m
+[31m-        borderRadius: BorderRadius.circular(16.r),[m
+[31m-        border: Border.all(color: Colors.blueGrey.shade700, width: 1.w),[m
+[31m-      ),[m
+[31m-      child: Row([m
+[31m-        children: [[m
+[31m-          ClipOval([m
+[31m-            child: Image.asset([m
+[31m-              'images/aji_suresca.png',[m
+[31m-              width: 64.w,[m
+[31m-              height: 64.w,[m
+[31m-              fit: BoxFit.cover,[m
+[31m-            ),[m
+[31m-          ),[m
+[31m-          SizedBox(width: 14.w),[m
+[31m-          Expanded([m
+[31m-            child: Column([m
+[31m-              crossAxisAlignment: CrossAxisAlignment.start,[m
+[31m-              children: [[m
+[31m-                Text([m
+[31m-                  account.accountHolderName,[m
+[31m-                  style: TextStyle([m
+[31m-                    color: Colors.blueGrey.shade100,[m
+[31m-                    fontFamily: 'Montserrat',[m
+[31m-                    fontWeight: FontWeight.bold,[m
+[31m-                    fontSize: 20.sp,[m
+[31m-                  ),[m
+[31m-                ),[m
+[31m-                SizedBox(height: 4.h),[m
+[31m-                Text([m
+[31m-                  'ID ${account.accountId} · ${account.accountType}',[m
+[31m-                  style: TextStyle([m
+[31m-                    color: Colors.blueGrey.shade400,[m
+[31m-                    fontSize: 13.sp,[m
+[31m-                  ),[m
+[31m-                ),[m
+[31m-              ],[m
+[31m-            ),[m
+[31m-          ),[m
+[31m-        ],[m
+[31m-      ),[m
+[31m-    );[m
+[31m-  }[m
+[31m-[m
+[31m-  // Same look as the balance card on Home.[m
+[31m-  Widget _balanceCard(AccountHandler account) {[m
+[31m-    return Container([m
+[31m-      padding: EdgeInsets.all(18.r),[m
+[31m-      decoration: BoxDecoration([m
+[31m-        color: Colors.blueGrey.shade500,[m
+[31m-        borderRadius: BorderRadius.circular(15.r),[m
+[31m-      ),[m
+[31m-      child: Column([m
+[31m-        crossAxisAlignment: CrossAxisAlignment.start,[m
+[31m-        children: [[m
+[31m-          Text([m
+[31m-            'Available balance',[m
+[31m-            style: TextStyle([m
+[31m-              color: Colors.blueGrey.shade100,[m
+[31m-              fontFamily: 'Montserrat',[m
+[31m-              fontSize: 15.sp,[m
+[31m-            ),[m
+[31m-          ),[m
+[31m-          SizedBox(height: 6.h),[m
+[31m-          Text([m
+[31m-            '\$${account.accountBalance.toStringAsFixed(2)}',[m
+[31m-            style: TextStyle([m
+[31m-              color: Colors.white,[m
+[31m-              fontWeight: FontWeight.bold,[m
+[31m-              fontSize: 32.sp,[m
+[31m-            ),[m
+[31m-          ),[m
+[31m-        ],[m
+[31m-      ),[m
+[31m-    );[m
+[31m-  }[m
+[31m-[m
+[31m-  // The account fields the model already provides.[m
+[31m-  Widget _detailsCard(AccountHandler account) {[m
+[31m-    return Container([m
+[31m-      padding: EdgeInsets.all(18.r),[m
+[31m-      decoration: BoxDecoration([m
+[31m-        borderRadius: BorderRadius.circular(20.r),[m
+[31m-        border: Border.all(color: Colors.blueGrey.shade300, width: 2.w),[m
+[31m-      ),[m
+[31m-      child: Column([m
+[31m-        crossAxisAlignment: CrossAxisAlignment.stretch,[m
+[31m-        children: [[m
+[31m-          Text([m
+[31m-            'Account details',[m
+[31m-            style: TextStyle([m
+[31m-              color: Colors.blueGrey.shade300,[m
+[31m-              fontFamily: 'Montserrat',[m
+[31m-              fontWeight: FontWeight.bold,[m
+[31m-              fontSize: 18.sp,[m
+[31m-            ),[m
+[31m-          ),[m
+[31m-          SizedBox(height: 12.h),[m
+[31m-          _detailRow('Account holder', account.accountHolderName),[m
+[31m-          _detailRow('Account ID', account.accountId),[m
+[31m-          _detailRow('Account type', account.accountType),[m
+[31m-        ],[m
+[31m-      ),[m
+[31m-    );[m
+[31m-  }[m
+[31m-[m
+[31m-  // One label/value row, reused three times above.[m
+[31m-  Widget _detailRow(String label, String value) {[m
+[31m-    return Padding([m
+[31m-      padding: EdgeInsets.symmetric(vertical: 6.h),[m
+[31m-      child: Row([m
+[31m-        crossAxisAlignment: CrossAxisAlignment.start,[m
+[31m-        children: [[m
+[31m-          SizedBox([m
+[31m-            width: 120.w,[m
+[31m-            child: Text([m
+[31m-              label,[m
+[31m-              style: TextStyle([m
+[31m-                color: Colors.blueGrey.shade400,[m
+[31m-                fontSize: 13.sp,[m
+[31m-              ),[m
+[31m-            ),[m
+[31m-          ),[m
+[31m-          Expanded([m
+[31m-            child: Text([m
+[31m-              value,[m
+[31m-              textAlign: TextAlign.right,[m
+[31m-              style: TextStyle([m
+[31m-                color: Colors.blueGrey.shade100,[m
+[31m-                fontSize: 14.sp,[m
+[31m-              ),[m
+[31m-            ),[m
+[31m-          ),[m
+[31m-        ],[m
+[31m-      ),[m
+[31m-    );[m
+[31m-  }[m
+[32m+[m[32m  Widget build(BuildContext context) => const AjiCashPage(title: 'Profile', selectedIndex: 2);[m
+ }[m
+[31m-[m
+[1mdiff --git a/lib/navbar/transaction_history.dart b/lib/navbar/transaction_history.dart[m
+[1mindex 0dde3ee..207c858 100644[m
+[1m--- a/lib/navbar/transaction_history.dart[m
+[1m+++ b/lib/navbar/transaction_history.dart[m
+[36m@@ -1,5 +1,6 @@[m
+ import 'package:flutter/material.dart';[m
+ import 'package:flutter_screenutil/flutter_screenutil.dart';[m
+[32m+[m
+ import '../aji_cash_page.dart';[m
+ import '../controller/account_handler.dart';[m
+ [m
+[36m@@ -8,132 +9,153 @@[m [mclass TransactionHistory extends StatelessWidget {[m
+ [m
+   @override[m
+   Widget build(BuildContext context) {[m
+[31m-    // Newest first: the model stores them oldest-first.[m
+[31m-    final transactions =[m
+[31m-        AccountHandler().getTransactionHistory().reversed.toList();[m
+[32m+[m[32m    final account = AccountHandler();[m
+[32m+[m[32m    final indexed =[m
+[32m+[m[32m        account.getTransactionHistory().asMap().entries.toList()..sort((a, b) {[m
+[32m+[m[32m          final byTime = (b.value['timestamp'] as DateTime).compareTo([m
+[32m+[m[32m            a.value['timestamp'] as DateTime,[m
+[32m+[m[32m          );[m
+[32m+[m[32m          return byTime != 0 ? byTime : b.key.compareTo(a.key);[m
+[32m+[m[32m        });[m
+[32m+[m[32m    final transactions = indexed.map((entry) => entry.value).toList();[m
+ [m
+     return AjiCashPage([m
+       title: 'Transaction',[m
+       selectedIndex: 1,[m
+       body: SafeArea([m
+[31m-        child:[m
+[31m-            transactions.isEmpty[m
+[31m-                ? _emptyState()[m
+[31m-                : Center([m
+[31m-                  child: ConstrainedBox([m
+[31m-                    constraints: BoxConstraints(maxWidth: 520.w),[m
+[31m-                    child: ListView.separated([m
+[31m-                      padding: EdgeInsets.all(16.r),[m
+[31m-                      itemCount: transactions.length,[m
+[31m-                      separatorBuilder:[m
+[31m-                          (context, index) => SizedBox(height: 10.h),[m
+[31m-                      itemBuilder:[m
+[31m-                          (context, index) =>[m
+[31m-                              _transactionTile(transactions[index]),[m
+[32m+[m[32m        child: SingleChildScrollView([m
+[32m+[m[32m          padding: EdgeInsets.all(16.r),[m
+[32m+[m[32m          child: Center([m
+[32m+[m[32m            child: ConstrainedBox([m
+[32m+[m[32m              constraints: BoxConstraints(maxWidth: 520.w),[m
+[32m+[m[32m              child: Column([m
+[32m+[m[32m                crossAxisAlignment: CrossAxisAlignment.stretch,[m
+[32m+[m[32m                children: [[m
+[32m+[m[32m                  Text([m
+[32m+[m[32m                    'Transaction History',[m
+[32m+[m[32m                    style: TextStyle([m
+[32m+[m[32m                      color: Colors.blueGrey.shade100,[m
+[32m+[m[32m                      fontFamily: 'Montserrat',[m
+[32m+[m[32m                      fontWeight: FontWeight.bold,[m
+[32m+[m[32m                      fontSize: 24.sp,[m
+                     ),[m
+                   ),[m
+[31m-                ),[m
+[31m-      ),[m
+[31m-    );[m
+[31m-  }[m
+[31m-[m
+[31m-  // Shown when the history list is empty (fresh launch).[m
+[31m-  Widget _emptyState() {[m
+[31m-    return Center([m
+[31m-      child: SingleChildScrollView([m
+[31m-        padding: EdgeInsets.all(24.r),[m
+[31m-        child: Column([m
+[31m-          mainAxisSize: MainAxisSize.min,[m
+[31m-          children: [[m
+[31m-            Image.asset([m
+[31m-              'images/koala.png',[m
+[31m-              width: 140.w,[m
+[31m-              height: 140.w,[m
+[31m-              fit: BoxFit.contain,[m
+[31m-            ),[m
+[31m-            SizedBox(height: 18.h),[m
+[31m-            Text([m
+[31m-              'No transactions yet',[m
+[31m-              style: TextStyle([m
+[31m-                color: Colors.blueGrey.shade100,[m
+[31m-                fontFamily: 'Montserrat',[m
+[31m-                fontWeight: FontWeight.bold,[m
+[31m-                fontSize: 20.sp,[m
+[31m-              ),[m
+[31m-            ),[m
+[31m-            SizedBox(height: 8.h),[m
+[31m-            Text([m
+[31m-              'Your activity will appear here after you send money or buy load.',[m
+[31m-              textAlign: TextAlign.center,[m
+[31m-              style: TextStyle([m
+[31m-                color: Colors.blueGrey.shade400,[m
+[31m-                fontSize: 13.sp,[m
+[31m-                height: 1.4,[m
+[32m+[m[32m                  SizedBox(height: 6.h),[m
+[32m+[m[32m                  Text([m
+[32m+[m[32m                    'View your recent account activity.',[m
+[32m+[m[32m                    style: TextStyle([m
+[32m+[m[32m                      color: Colors.blueGrey.shade400,[m
+[32m+[m[32m                      fontSize: 14.sp,[m
+[32m+[m[32m                    ),[m
+[32m+[m[32m                  ),[m
+[32m+[m[32m                  SizedBox(height: 20.h),[m
+[32m+[m[32m                  Container([m
+[32m+[m[32m                    padding: EdgeInsets.all(15.r),[m
+[32m+[m[32m                    decoration: BoxDecoration([m
+[32m+[m[32m                      color: Colors.blueGrey.shade500,[m
+[32m+[m[32m                      borderRadius: BorderRadius.circular(15.r),[m
+[32m+[m[32m                    ),[m
+[32m+[m[32m                    child: Column([m
+[32m+[m[32m                      crossAxisAlignment: CrossAxisAlignment.start,[m
+[32m+[m[32m                      children: [[m
+[32m+[m[32m                        Text([m
+[32m+[m[32m                          'Your AjiCash Balance:',[m
+[32m+[m[32m                          style: TextStyle([m
+[32m+[m[32m                            fontFamily: 'Montserrat',[m
+[32m+[m[32m                            fontSize: 16.sp,[m
+[32m+[m[32m                          ),[m
+[32m+[m[32m                        ),[m
+[32m+[m[32m                        SizedBox(height: 4.h),[m
+[32m+[m[32m                        Text([m
+[32m+[m[32m                          '\$${account.accountBalance.toStringAsFixed(2)}',[m
+[32m+[m[32m                          style: TextStyle([m
+[32m+[m[32m                            fontSize: 34.sp,[m
+[32m+[m[32m                            fontWeight: FontWeight.bold,[m
+[32m+[m[32m                          ),[m
+[32m+[m[32m                        ),[m
+[32m+[m[32m                      ],[m
+[32m+[m[32m                    ),[m
+[32m+[m[32m                  ),[m
+[32m+[m[32m                  SizedBox(height: 20.h),[m
+[32m+[m[32m                  Wrap([m
+[32m+[m[32m                    alignment: WrapAlignment.spaceBetween,[m
+[32m+[m[32m                    crossAxisAlignment: WrapCrossAlignment.center,[m
+[32m+[m[32m                    spacing: 12.w,[m
+[32m+[m[32m                    runSpacing: 6.h,[m
+[32m+[m[32m                    children: [[m
+[32m+[m[32m                      Text([m
+[32m+[m[32m                        'Recent transactions',[m
+[32m+[m[32m                        style: TextStyle([m
+[32m+[m[32m                          color: Colors.blueGrey.shade100,[m
+[32m+[m[32m                          fontFamily: 'Montserrat',[m
+[32m+[m[32m                          fontWeight: FontWeight.bold,[m
+[32m+[m[32m                          fontSize: 18.sp,[m
+[32m+[m[32m                        ),[m
+[32m+[m[32m                      ),[m
+[32m+[m[32m                      Text([m
+[32m+[m[32m                        '${transactions.length} ${transactions.length == 1 ? 'transaction' : 'transactions'}',[m
+[32m+[m[32m                        style: TextStyle([m
+[32m+[m[32m                          color: Colors.blueGrey.shade400,[m
+[32m+[m[32m                          fontSize: 13.sp,[m
+[32m+[m[32m                        ),[m
+[32m+[m[32m                      ),[m
+[32m+[m[32m                    ],[m
+[32m+[m[32m                  ),[m
+[32m+[m[32m                  SizedBox(height: 12.h),[m
+[32m+[m[32m                  if (transactions.isEmpty)[m
+[32m+[m[32m                    const _EmptyTransactions()[m
+[32m+[m[32m                  else[m
+[32m+[m[32m                    for (final transaction in transactions) ...[[m
+[32m+[m[32m                      _TransactionCard.fromRecord(transaction),[m
+[32m+[m[32m                      SizedBox(height: 10.h),[m
+[32m+[m[32m                    ],[m
+[32m+[m[32m                ],[m
+               ),[m
+             ),[m
+[31m-          ],[m
+[32m+[m[32m          ),[m
+         ),[m
+       ),[m
+     );[m
+   }[m
+[32m+[m[32m}[m
+ [m
+[31m-  // One row of the history list.[m
+[31m-  Widget _transactionTile(Map<String, dynamic> transaction) {[m
+[31m-    final information = transaction['information'] as String? ?? 'Transaction';[m
+[31m-    final timestamp = transaction['timestamp'] as DateTime?;[m
+[32m+[m[32mclass _TransactionCard extends StatelessWidget {[m
+[32m+[m[32m  const _TransactionCard({[m
+[32m+[m[32m    required this.type,[m
+[32m+[m[32m    required this.description,[m
+[32m+[m[32m    required this.amount,[m
+[32m+[m[32m    required this.date,[m
+[32m+[m[32m    required this.time,[m
+[32m+[m[32m    required this.icon,[m
+[32m+[m[32m    required this.incoming,[m
+[32m+[m[32m  });[m
+ [m
+[31m-    return Container([m
+[31m-      padding: EdgeInsets.all(14.r),[m
+[31m-      decoration: BoxDecoration([m
+[31m-        color: Colors.blueGrey.shade800.withValues(alpha: 0.35),[m
+[31m-        borderRadius: BorderRadius.circular(14.r),[m
+[31m-        border: Border.all(color: Colors.blueGrey.shade700, width: 1.w),[m
+[31m-      ),[m
+[31m-      child: Row([m
+[31m-        children: [[m
+[31m-          Container([m
+[31m-            width: 42.w,[m
+[31m-            height: 42.w,[m
+[31m-            decoration: BoxDecoration([m
+[31m-              color: Colors.blueGrey.shade700,[m
+[31m-              shape: BoxShape.circle,[m
+[31m-            ),[m
+[31m-            child: Icon([m
+[31m-              Icons.receipt_long,[m
+[31m-              size: 22.sp,[m
+[31m-              color: Colors.blueGrey.shade100,[m
+[31m-            ),[m
+[31m-          ),[m
+[31m-          SizedBox(width: 12.w),[m
+[31m-          Expanded([m
+[31m-            child: Column([m
+[31m-              crossAxisAlignment: CrossAxisAlignment.start,[m
+[31m-              children: [[m
+[31m-                Text([m
+[31m-                  information,[m
+[31m-                  style: TextStyle([m
+[31m-                    color: Colors.blueGrey.shade100,[m
+[31m-                    fontSize: 14.sp,[m
+[31m-                  ),[m
+[31m-                ),[m
+[31m-                SizedBox(height: 4.h),[m
+[31m-                Text([m
+[31m-                  timestamp == null ? '' : _formatTimestamp(timestamp),[m
+[31m-                  style: TextStyle([m
+[31m-                    color: Colors.blueGrey.shade400,[m
+[31m-                    fontSize: 12.sp,[m
+[31m-                  ),[m
+[31m-                ),[m
+[31m-              ],[m
+[31m-            ),[m
+[31m-          ),[m
+[31m-        ],[m
+[31m-      ),[m
+[31m-    );[m
+[31m-  }[m
+[32m+[m[32m  final String type;[m
+[32m+[m[32m  final String description;[m
+[32m+[m[32m  final String amount;[m
+[32m+[m[32m  final String date;[m
+[32m+[m[32m  final String time;[m
+[32m+[m[32m  final IconData icon;[m
+[32m+[m[32m  final bool? incoming;[m
+ [m
+[31m-  // time set up[m
+[31m-  String _formatTimestamp(DateTime timestamp) {[m
+[32m+[m[32m  factory _TransactionCard.fromRecord(Map<String, dynamic> record) {[m
+[32m+[m[32m    final info = record['information'] as String;[m
+[32m+[m[32m    final timestamp = (record['timestamp'] as DateTime).toLocal();[m
+[32m+[m[32m    final deposit = RegExp(r'^Deposited \$(\S+)$').firstMatch(info);[m
+[32m+[m[32m    final send = RegExp(r'^Sent \$(\S+) to ([\s\S]+)$').firstMatch(info);[m
+[32m+[m[32m    final load = RegExp([m
+[32m+[m[32m      r'^Mobile load \$(\S+) for ([\s\S]+)$',[m
+[32m+[m[32m    ).firstMatch(info);[m
+[32m+[m[32m    final borrow = RegExp([m
+[32m+[m[32m      r'^Borrowed \$(\S+) from ([\s\S]+)$',[m
+[32m+[m[32m    ).firstMatch(info);[m
+[32m+[m[32m    final match = deposit ?? send ?? load ?? borrow;[m
+[32m+[m[32m    final validAmount =[m
+[32m+[m[32m        match != null && double.tryParse(match.group(1)!)?.isFinite == true;[m
+[32m+[m[32m    final isDeposit = deposit != null && validAmount;[m
+[32m+[m[32m    final isSend = send != null && validAmount;[m
+[32m+[m[32m    final isLoad = load != null && validAmount;[m
+[32m+[m[32m    final isBorrow = borrow != null && validAmount;[m
+     const months = [[m
+       'Jan',[m
+       'Feb',[m
+[36m@@ -149,9 +171,167 @@[m [mclass TransactionHistory extends StatelessWidget {[m
+       'Dec',[m
+     ];[m
+     final hour = timestamp.hour % 12 == 0 ? 12 : timestamp.hour % 12;[m
+[31m-    final minute = timestamp.minute.toString().padLeft(2, '0');[m
+[31m-    final period = timestamp.hour < 12 ? 'AM' : 'PM';[m
+[31m-    return '${months[timestamp.month - 1]} ${timestamp.day}, '[m
+[31m-        '${timestamp.year} · $hour:$minute $period';[m
+[32m+[m[32m    return _TransactionCard([m
+[32m+[m[32m      type:[m
+[32m+[m[32m          isDeposit[m
+[32m+[m[32m              ? 'Deposit'[m
+[32m+[m[32m              : isSend[m
+[32m+[m[32m              ? 'Send'[m
+[32m+[m[32m              : isLoad[m
+[32m+[m[32m              ? 'Mobile Load'[m
+[32m+[m[32m              : isBorrow[m
+[32m+[m[32m              ? 'Borrow'[m
+[32m+[m[32m              : 'Transaction',[m
+[32m+[m[32m      description:[m
+[32m+[m[32m          isDeposit[m
+[32m+[m[32m              ? 'Money added to account'[m
+[32m+[m[32m              : isSend[m
+[32m+[m[32m              ? 'Sent to ${send.group(2)}'[m
+[32m+[m[32m              : isLoad[m
+[32m+[m[32m              ? load.group(2)![m
+[32m+[m[32m              : isBorrow[m
+[32m+[m[32m              ? 'Borrowed from ${borrow.group(2)}'[m
+[32m+[m[32m              : info,[m
+[32m+[m[32m      amount:[m
+[32m+[m[32m          validAmount[m
+[32m+[m[32m              ? '${(isDeposit || isBorrow) ? "+" : "-"}\$${match.group(1)}'[m
+[32m+[m[32m              : '',[m
+[32m+[m[32m      date:[m
+[32m+[m[32m          '${months[timestamp.month - 1]} ${timestamp.day}, ${timestamp.year}',[m
+[32m+[m[32m      time:[m
+[32m+[m[32m          '$hour:${timestamp.minute.toString().padLeft(2, "0")} ${timestamp.hour < 12 ? "AM" : "PM"}',[m
+[32m+[m[32m      icon:[m
+[32m+[m[32m          isDeposit[m
+[32m+[m[32m              ? Icons.south_west[m
+[32m+[m[32m              : isSend[m
+[32m+[m[32m              ? Icons.north_east[m
+[32m+[m[32m              : isLoad[m
+[32m+[m[32m              ? Icons.phone_android[m
+[32m+[m[32m              : isBorrow[m
+[32m+[m[32m              ? Icons.account_balance_outlined[m
+[32m+[m[32m              : Icons.receipt_long_outlined,[m
+[32m+[m[32m      incoming: validAmount ? (isDeposit || isBorrow) : null,[m
+[32m+[m[32m    );[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  @override[m
+[32m+[m[32m  Widget build(BuildContext context) {[m
+[32m+[m[32m    final amountColor =[m
+[32m+[m[32m        incoming == null[m
+[32m+[m[32m            ? Colors.blueGrey.shade200[m
+[32m+[m[32m            : incoming![m
+[32m+[m[32m            ? Colors.green.shade300[m
+[32m+[m[32m            : Colors.red.shade300;[m
+[32m+[m[32m    return Container([m
+[32m+[m[32m      padding: EdgeInsets.all(16.r),[m
+[32m+[m[32m      decoration: BoxDecoration([m
+[32m+[m[32m        color: Colors.blueGrey.shade800.withValues(alpha: 0.35),[m
+[32m+[m[32m        borderRadius: BorderRadius.circular(16.r),[m
+[32m+[m[32m        border: Border.all(color: Colors.blueGrey.shade700, width: 1.w),[m
+[32m+[m[32m      ),[m
+[32m+[m[32m      child: Column([m
+[32m+[m[32m        crossAxisAlignment: CrossAxisAlignment.stretch,[m
+[32m+[m[32m        children: [[m
+[32m+[m[32m          Row([m
+[32m+[m[32m            crossAxisAlignment: CrossAxisAlignment.start,[m
+[32m+[m[32m            children: [[m
+[32m+[m[32m              Container([m
+[32m+[m[32m                padding: EdgeInsets.all(10.r),[m
+[32m+[m[32m                decoration: BoxDecoration([m
+[32m+[m[32m                  color: Colors.blueGrey.shade900,[m
+[32m+[m[32m                  borderRadius: BorderRadius.circular(12.r),[m
+[32m+[m[32m                ),[m
+[32m+[m[32m                child: Icon(icon, color: Colors.blueGrey.shade200, size: 22.sp),[m
+[32m+[m[32m              ),[m
+[32m+[m[32m              SizedBox(width: 12.w),[m
+[32m+[m[32m              Expanded([m
+[32m+[m[32m                child: Column([m
+[32m+[m[32m                  crossAxisAlignment: CrossAxisAlignment.start,[m
+[32m+[m[32m                  children: [[m
+[32m+[m[32m                    Text([m
+[32m+[m[32m                      type,[m
+[32m+[m[32m                      style: TextStyle([m
+[32m+[m[32m                        color: Colors.blueGrey.shade100,[m
+[32m+[m[32m                        fontFamily: 'Montserrat',[m
+[32m+[m[32m                        fontWeight: FontWeight.bold,[m
+[32m+[m[32m                        fontSize: 15.sp,[m
+[32m+[m[32m                      ),[m
+[32m+[m[32m                    ),[m
+[32m+[m[32m                    SizedBox(height: 4.h),[m
+[32m+[m[32m                    Text([m
+[32m+[m[32m                      description,[m
+[32m+[m[32m                      style: TextStyle([m
+[32m+[m[32m                        color: Colors.blueGrey.shade400,[m
+[32m+[m[32m                        fontSize: 13.sp,[m
+[32m+[m[32m                      ),[m
+[32m+[m[32m                    ),[m
+[32m+[m[32m                  ],[m
+[32m+[m[32m                ),[m
+[32m+[m[32m              ),[m
+[32m+[m[32m              SizedBox(width: 8.w),[m
+[32m+[m[32m              Flexible([m
+[32m+[m[32m                child: Text([m
+[32m+[m[32m                  amount,[m
+[32m+[m[32m                  textAlign: TextAlign.right,[m
+[32m+[m[32m                  style: TextStyle([m
+[32m+[m[32m                    color: amountColor,[m
+[32m+[m[32m                    fontFamily: 'Montserrat',[m
+[32m+[m[32m                    fontWeight: FontWeight.bold,[m
+[32m+[m[32m                    fontSize: 14.sp,[m
+[32m+[m[32m                  ),[m
+[32m+[m[32m                ),[m
+[32m+[m[32m              ),[m
+[32m+[m[32m            ],[m
+[32m+[m[32m          ),[m
+[32m+[m[32m          SizedBox(height: 12.h),[m
+[32m+[m[32m          Text([m
+[32m+[m[32m            '$date • $time',[m
+[32m+[m[32m            style: TextStyle(color: Colors.blueGrey.shade400, fontSize: 12.sp),[m
+[32m+[m[32m          ),[m
+[32m+[m[32m        ],[m
+[32m+[m[32m      ),[m
+[32m+[m[32m    );[m
+[32m+[m[32m  }[m
+[32m+[m[32m}[m
+[32m+[m
+[32m+[m[32mclass _EmptyTransactions extends StatelessWidget {[m
+[32m+[m[32m  const _EmptyTransactions();[m
+[32m+[m
+[32m+[m[32m  @override[m
+[32m+[m[32m  Widget build(BuildContext context) {[m
+[32m+[m[32m    return Container([m
+[32m+[m[32m      padding: EdgeInsets.all(24.r),[m
+[32m+[m[32m      decoration: BoxDecoration([m
+[32m+[m[32m        color: Colors.blueGrey.shade800.withValues(alpha: 0.35),[m
+[32m+[m[32m        borderRadius: BorderRadius.circular(16.r),[m
+[32m+[m[32m        border: Border.all(color: Colors.blueGrey.shade700, width: 1.w),[m
+[32m+[m[32m      ),[m
+[32m+[m[32m      child: Column([m
+[32m+[m[32m        children: [[m
+[32m+[m[32m          Icon([m
+[32m+[m[32m            Icons.receipt_long_outlined,[m
+[32m+[m[32m            color: Colors.blueGrey.shade300,[m
+[32m+[m[32m            size: 36.sp,[m
+[32m+[m[32m          ),[m
+[32m+[m[32m          SizedBox(height: 12.h),[m
+[32m+[m[32m          Text([m
+[32m+[m[32m            'No transactions yet',[m
+[32m+[m[32m            textAlign: TextAlign.center,[m
+[32m+[m[32m            style: TextStyle([m
+[32m+[m[32m              color: Colors.blueGrey.shade100,[m
+[32m+[m[32m              fontFamily: 'Montserrat',[m
+[32m+[m[32m              fontWeight: FontWeight.bold,[m
+[32m+[m[32m              fontSize: 16.sp,[m
+[32m+[m[32m            ),[m
+[32m+[m[32m          ),[m
+[32m+[m[32m          SizedBox(height: 6.h),[m
+[32m+[m[32m          Text([m
+[32m+[m[32m            'Your transaction history will appear here once you make a transaction.',[m
+[32m+[m[32m            textAlign: TextAlign.center,[m
+[32m+[m[32m            style: TextStyle(color: Colors.blueGrey.shade400, fontSize: 14.sp),[m
+[32m+[m[32m          ),[m
+[32m+[m[32m        ],[m
+[32m+[m[32m      ),[m
+[32m+[m[32m    );[m
+   }[m
+ }[m
+[1mdiff --git a/pubspec.yaml b/pubspec.yaml[m
+[1mindex 8162e6a..2af7dc9 100644[m
+[1m--- a/pubspec.yaml[m
+[1m+++ b/pubspec.yaml[m
+[36m@@ -72,7 +72,6 @@[m [mflutter:[m
+     - images/koalalogo.png[m
+     - images/cheetah.png[m
+     - images/sit.png[m
+[31m-    - images/aji_suresca.png[m
+ [m
+  [m
+    [m
+[1mdiff --git a/test/transaction_history_test.dart b/test/transaction_history_test.dart[m
+[1mnew file mode 100644[m
+[1mindex 0000000..1de6b37[m
+[1m--- /dev/null[m
+[1m+++ b/test/transaction_history_test.dart[m
+[36m@@ -0,0 +1,145 @@[m
+[32m+[m[32mimport 'package:flutter/material.dart';[m
+[32m+[m[32mimport 'package:flutter_test/flutter_test.dart';[m
+[32m+[m[32mimport 'package:flutter_screenutil/flutter_screenutil.dart';[m
+[32m+[m[32mimport 'package:mob_dev_final_proj/controller/account_handler.dart';[m
+[32m+[m[32mimport 'package:mob_dev_final_proj/main.dart';[m
+[32m+[m[32mimport 'package:mob_dev_final_proj/navbar/transaction_history.dart';[m
+[32m+[m[32mimport 'package:mob_dev_final_proj/navbar/profile.dart';[m
+[32m+[m[32mimport 'package:mob_dev_final_proj/dashboard_screens/deposit.dart';[m
+[32m+[m[32mimport 'package:mob_dev_final_proj/dashboard_screens/send.dart';[m
+[32m+[m[32mimport 'package:mob_dev_final_proj/dashboard_screens/load.dart';[m
+[32m+[m[32mimport 'package:mob_dev_final_proj/dashboard_screens/transfer.dart';[m
+[32m+[m[32mimport 'package:mob_dev_final_proj/dashboard_screens/ajinvest.dart';[m
+[32m+[m[32mimport 'package:mob_dev_final_proj/dashboard_screens/rewards.dart';[m
+[32m+[m
+[32m+[m[32mWidget app(Widget screen) => ScreenUtilInit([m
+[32m+[m[32m  designSize: const Size(390, 844),[m
+[32m+[m[32m  builder: (context, child) => MaterialApp(home: screen),[m
+[32m+[m[32m);[m
+[32m+[m
+[32m+[m[32mvoid main() {[m
+[32m+[m[32m  final account = AccountHandler();[m
+[32m+[m
+[32m+[m[32m  testWidgets('shows empty history and shared balance', (tester) async {[m
+[32m+[m[32m    account.updateAccountBalance(42.5);[m
+[32m+[m[32m    await tester.pumpWidget(app(const TransactionHistory()));[m
+[32m+[m[32m    await tester.pumpAndSettle();[m
+[32m+[m[32m    expect(find.text('\$42.50'), findsOneWidget);[m
+[32m+[m[32m    expect(find.text('0 transactions'), findsOneWidget);[m
+[32m+[m[32m    expect(find.text('No transactions yet'), findsOneWidget);[m
+[32m+[m[32m  });[m
+[32m+[m
+[32m+[m[32m  testWidgets('shows recorded transactions newest first', (tester) async {[m
+[32m+[m[32m    account.updateAccountBalance(100);[m
+[32m+[m[32m    account.transactionHistory('Deposited \$100.00');[m
+[32m+[m[32m    account.debitAccountBalance(20, 'Sent \$20.00 to Juan');[m
+[32m+[m[32m    account.debitAccountBalance(5, 'Mobile load \$5.00 for 09123456789');[m
+[32m+[m[32m    await tester.pumpWidget(app(const TransactionHistory()));[m
+[32m+[m[32m    await tester.pumpAndSettle();[m
+[32m+[m[32m    expect(find.text('\$75.00'), findsOneWidget);[m
+[32m+[m[32m    expect(find.text('3 transactions'), findsOneWidget);[m
+[32m+[m[32m    expect(find.text('+\$100.00'), findsOneWidget);[m
+[32m+[m[32m    expect(find.text('-\$20.00'), findsOneWidget);[m
+[32m+[m[32m    expect(find.text('-\$5.00'), findsOneWidget);[m
+[32m+[m[32m    expect(find.text('Sent to Juan'), findsOneWidget);[m
+[32m+[m[32m    expect(find.text('09123456789'), findsOneWidget);[m
+[32m+[m[32m    expect([m
+[32m+[m[32m      tester.getTopLeft(find.text('Mobile Load')).dy,[m
+[32m+[m[32m      lessThan(tester.getTopLeft(find.text('Deposit')).dy),[m
+[32m+[m[32m    );[m
+[32m+[m[32m  });[m
+[32m+[m
+[32m+[m[32m  testWidgets('loans record once for each provider and appear in history', ([m
+[32m+[m[32m    tester,[m
+[32m+[m[32m  ) async {[m
+[32m+[m[32m    tester.view.physicalSize = const Size(390, 844);[m
+[32m+[m[32m    tester.view.devicePixelRatio = 1;[m
+[32m+[m[32m    addTearDown(tester.view.resetPhysicalSize);[m
+[32m+[m[32m    addTearDown(tester.view.resetDevicePixelRatio);[m
+[32m+[m[32m    account.updateAccountBalance(0);[m
+[32m+[m[32m    final initialCount = account.getTransactionHistory().length;[m
+[32m+[m[32m    await tester.pumpWidget(app(const MyWidget()));[m
+[32m+[m[32m    await tester.pumpAndSettle();[m
+[32m+[m[32m    await tester.ensureVisible(find.text('Borrow'));[m
+[32m+[m[32m    await tester.tap(find.text('Borrow'));[m
+[32m+[m[32m    await tester.pumpAndSettle();[m
+[32m+[m
+[32m+[m[32m    for (final provider in ['AjiLoan', 'LoanCheetah', 'Leave me a Loan']) {[m
+[32m+[m[32m      await tester.ensureVisible(find.text(provider));[m
+[32m+[m[32m      await tester.tap(find.text(provider));[m
+[32m+[m[32m      await tester.pumpAndSettle();[m
+[32m+[m[32m      await tester.enterText(find.byType(TextField).first, 'test@gmail.com');[m
+[32m+[m[32m      await tester.enterText(find.byType(TextField).last, '500');[m
+[32m+[m[32m      await tester.tap(find.text('Confirm'));[m
+[32m+[m[32m      await tester.tap(find.text('Confirm'), warnIfMissed: false);[m
+[32m+[m[32m      await tester.pumpAndSettle();[m
+[32m+[m[32m      expect([m
+[32m+[m[32m        account.getTransactionHistory().last['information'],[m
+[32m+[m[32m        'Borrowed \$500.00 from $provider',[m
+[32m+[m[32m      );[m
+[32m+[m[32m    }[m
+[32m+[m[32m    expect(account.accountBalance, 1500);[m
+[32m+[m[32m    expect(account.getTransactionHistory(), hasLength(initialCount + 3));[m
+[32m+[m[32m    await tester.pageBack();[m
+[32m+[m[32m    await tester.pumpAndSettle();[m
+[32m+[m[32m    await tester.tap(find.text('Transaction'));[m
+[32m+[m[32m    await tester.pumpAndSettle();[m
+[32m+[m[32m    expect(find.text('Borrowed from AjiLoan'), findsOneWidget);[m
+[32m+[m[32m    expect(find.text('Borrowed from LoanCheetah'), findsOneWidget);[m
+[32m+[m[32m    expect(find.text('Borrowed from Leave me a Loan'), findsOneWidget);[m
+[32m+[m[32m    expect(find.text('+\$500.00'), findsNWidgets(3));[m
+[32m+[m[32m  });[m
+[32m+[m
+[32m+[m[32m  testWidgets('invalid and cancelled loans do not create records', ([m
+[32m+[m[32m    tester,[m
+[32m+[m[32m  ) async {[m
+[32m+[m[32m    tester.view.physicalSize = const Size(390, 844);[m
+[32m+[m[32m    tester.view.devicePixelRatio = 1;[m
+[32m+[m[32m    addTearDown(tester.view.resetPhysicalSize);[m
+[32m+[m[32m    addTearDown(tester.view.resetDevicePixelRatio);[m
+[32m+[m[32m    account.updateAccountBalance(0);[m
+[32m+[m[32m    final count = account.getTransactionHistory().length;[m
+[32m+[m[32m    await tester.pumpWidget(app(const MyWidget()));[m
+[32m+[m[32m    await tester.pumpAndSettle();[m
+[32m+[m[32m    await tester.ensureVisible(find.text('Borrow'));[m
+[32m+[m[32m    await tester.tap(find.text('Borrow'));[m
+[32m+[m[32m    await tester.pumpAndSettle();[m
+[32m+[m[32m    await tester.tap(find.text('AjiLoan'));[m
+[32m+[m[32m    await tester.pumpAndSettle();[m
+[32m+[m[32m    await tester.enterText(find.byType(TextField).first, 'test@gmail.com');[m
+[32m+[m[32m    for (final amount in ['NaN', 'Infinity', '0', '50001']) {[m
+[32m+[m[32m      await tester.enterText(find.byType(TextField).last, amount);[m
+[32m+[m[32m      await tester.tap(find.text('Confirm'));[m
+[32m+[m[32m      await tester.pump();[m
+[32m+[m[32m      expect(account.getTransactionHistory(), hasLength(count));[m
+[32m+[m[32m      expect(account.accountBalance, 0);[m
+[32m+[m[32m    }[m
+[32m+[m[32m    await tester.tapAt(const Offset(4, 400));[m
+[32m+[m[32m    await tester.pumpAndSettle();[m
+[32m+[m[32m    expect(find.text('Confirm'), findsNothing);[m
+[32m+[m[32m    expect(account.getTransactionHistory(), hasLength(count));[m
+[32m+[m[32m  });[m
+[32m+[m
+[32m+[m[32m  for (final screen in <Widget>[[m
+[32m+[m[32m    const Deposit(),[m
+[32m+[m[32m    const Send(),[m
+[32m+[m[32m    const Load(),[m
+[32m+[m[32m    const Transfer(),[m
+[32m+[m[32m    const AjInvest(),[m
+[32m+[m[32m    const Rewards(),[m
+[32m+[m[32m    const Profile(),[m
+[32m+[m[32m  ]) {[m
+[32m+[m[32m    testWidgets('Transaction navigation from ${screen.runtimeType}', ([m
+[32m+[m[32m      tester,[m
+[32m+[m[32m    ) async {[m
+[32m+[m[32m      await tester.pumpWidget(app(screen));[m
+[32m+[m[32m      await tester.pumpAndSettle();[m
+[32m+[m[32m      await tester.tap(find.text('Transaction').last);[m
+[32m+[m[32m      await tester.pumpAndSettle();[m
+[32m+[m[32m      expect(find.byType(TransactionHistory), findsOneWidget);[m
+[32m+[m[32m      await tester.tap(find.text('Transaction').last);[m
+[32m+[m[32m      await tester.pumpAndSettle();[m
+[32m+[m[32m      expect(find.byType(TransactionHistory), findsOneWidget);[m
+[32m+[m[32m    });[m
+[32m+[m[32m  }[m
+[32m+[m[32m}[m
