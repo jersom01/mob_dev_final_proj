@@ -12,7 +12,7 @@ class AccountHandler {
 
   AccountHandler._()
     : accountId = '0001',
-      accountHolderName = 'John Michael Suresca',
+      accountHolderName = 'Aji Felicity Suresca',
       accountBalance = 0.0,
       accountType = 'Savings';
 

@@ -17,8 +17,6 @@ class _LoadState extends State<Load> {
   final _amountController = TextEditingController();
   final _accountHandler = AccountHandler();
 
-  static const _quickAmounts = [10, 20, 50, 100, 500];
-
   InputDecoration _inputDecoration({
     required String label,
     required String hint,
@@ -51,53 +49,125 @@ class _LoadState extends State<Load> {
     );
   }
 
-  void _addAmount(int value) {
-    final current = double.tryParse(_amountController.text.trim()) ?? 0;
-    final next = current + value;
-    _amountController.text = next.toStringAsFixed(2);
-    setState(() {});
-  }
-
-  void _clearAmount() {
-    _amountController.clear();
-    setState(() {});
-  }
-
-  void _confirmLoad() {
+  void _reviewPurchase() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final phone = _phoneController.text.trim().replaceAll(RegExp(r'[\s-]'), '');
     final amount = double.parse(_amountController.text.trim());
-    final currentBalance = _accountHandler.accountBalance;
 
+    showDialog<void>(
+      context: context,
+      builder:
+          (dialogContext) => AlertDialog(
+            backgroundColor: Colors.blueGrey.shade900,
+            title: Text(
+              'Load purchase preview',
+              style: TextStyle(
+                color: Colors.blueGrey.shade100,
+                fontFamily: 'Montserrat',
+                fontWeight: FontWeight.bold,
+                fontSize: 20.sp,
+              ),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _previewRow('Mobile number', phone),
+                SizedBox(height: 10.h),
+                _previewRow('Load amount', '\$${amount.toStringAsFixed(2)}'),
+                SizedBox(height: 10.h),
+                _previewRow(
+                  'Available balance',
+                  '\$${_accountHandler.accountBalance.toStringAsFixed(2)}',
+                ),
+                SizedBox(height: 16.h),
+                Text(
+                  'Demo only. Confirming deducts from the demo account and '
+                  'records the purchase; no real mobile load is purchased.',
+                  style: TextStyle(
+                    color: Colors.blueGrey.shade300,
+                    fontSize: 13.sp,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(
+                  'Cancel',
+                  style: TextStyle(
+                    color: Colors.blueGrey.shade200,
+                    fontFamily: 'Montserrat',
+                  ),
+                ),
+              ),
+              ElevatedButton(
+                onPressed:
+                    () => _confirmPurchase(
+                      dialogContext,
+                      phone: phone,
+                      amount: amount,
+                    ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blueGrey.shade300,
+                  foregroundColor: Colors.black,
+                ),
+                child: const Text('Confirm purchase'),
+              ),
+            ],
+          ),
+    );
+  }
+
+  void _confirmPurchase(
+    BuildContext dialogContext, {
+    required String phone,
+    required double amount,
+  }) {
+    final currentBalance = _accountHandler.accountBalance;
     final debited = _accountHandler.debitAccountBalance(
       amount,
       'Mobile load \$${amount.toStringAsFixed(2)} for $phone',
     );
-
-    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-
     if (!debited) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Insufficient balance. Available: '
-            '\$${currentBalance.toStringAsFixed(2)}.',
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Insufficient balance. Available: '
+              '\$${currentBalance.toStringAsFixed(2)}.',
+            ),
           ),
-        ),
-      );
+        );
       return;
     }
 
-    _phoneController.clear();
-    _amountController.clear();
+    Navigator.pop(dialogContext);
     setState(() {});
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          'Load of \$${amount.toStringAsFixed(2)} for $phone completed.',
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Demo load purchase completed.')),
+      );
+  }
+
+  Widget _previewRow(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(color: Colors.blueGrey.shade400, fontSize: 12.sp),
         ),
-      ),
+        SizedBox(height: 3.h),
+        Text(
+          value,
+          style: TextStyle(color: Colors.blueGrey.shade100, fontSize: 15.sp),
+        ),
+      ],
     );
   }
 
@@ -111,11 +181,6 @@ class _LoadState extends State<Load> {
   @override
   Widget build(BuildContext context) {
     final hasBalance = _accountHandler.accountBalance > 0;
-    final entered = double.tryParse(_amountController.text.trim());
-    final hasAmount = entered != null && entered > 0 && entered.isFinite;
-    final remaining =
-        hasAmount ? _accountHandler.accountBalance - entered : null;
-
     return AjiCashPage(
       title: 'Load',
       body: SafeArea(
@@ -140,8 +205,7 @@ class _LoadState extends State<Load> {
                     ),
                     SizedBox(height: 6.h),
                     Text(
-                      'Pick a load amount, enter the mobile number, then '
-                      'confirm to deduct it from your balance.',
+                      'Enter the mobile number and load amount.',
                       style: TextStyle(
                         color: Colors.blueGrey.shade400,
                         fontSize: 14.sp,
@@ -170,61 +234,6 @@ class _LoadState extends State<Load> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            'Load amount',
-                            style: TextStyle(
-                              color: Colors.blueGrey.shade200,
-                              fontFamily: 'Montserrat',
-                              fontSize: 14.sp,
-                            ),
-                          ),
-                          SizedBox(height: 8.h),
-                          Wrap(
-                            spacing: 8.w,
-                            runSpacing: 8.h,
-                            children: [
-                              for (final value in _quickAmounts)
-                                SizedBox(
-                                  width: 78.w,
-                                  child: OutlinedButton(
-                                    onPressed:
-                                        hasBalance
-                                            ? () => _addAmount(value)
-                                            : null,
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: Colors.blueGrey.shade200,
-                                      side: BorderSide(
-                                        color: Colors.blueGrey.shade600,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          10.r,
-                                        ),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      '+ \$$value',
-                                      style: TextStyle(
-                                        fontFamily: 'Montserrat',
-                                        fontSize: 13.sp,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              TextButton(
-                                onPressed: hasBalance ? _clearAmount : null,
-                                child: Text(
-                                  'Clear',
-                                  style: TextStyle(
-                                    color: Colors.blueGrey.shade300,
-                                    fontFamily: 'Montserrat',
-                                    fontSize: 13.sp,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: 16.h),
                           TextFormField(
                             controller: _phoneController,
                             keyboardType: TextInputType.phone,
@@ -256,7 +265,6 @@ class _LoadState extends State<Load> {
                               decimal: true,
                             ),
                             textInputAction: TextInputAction.done,
-                            onChanged: (_) => setState(() {}),
                             style: TextStyle(
                               color: Colors.blueGrey.shade100,
                               fontSize: 15.sp,
@@ -278,30 +286,14 @@ class _LoadState extends State<Load> {
                               return null;
                             },
                           ),
-                          if (remaining != null) ...[
-                            SizedBox(height: 12.h),
-                            Text(
-                              remaining < 0
-                                  ? 'Not enough balance for this load.'
-                                  : 'Balance after load: '
-                                      '\$${remaining.toStringAsFixed(2)}',
-                              style: TextStyle(
-                                color:
-                                    remaining < 0
-                                        ? Colors.red.shade300
-                                        : Colors.blueGrey.shade300,
-                                fontSize: 13.sp,
-                              ),
-                            ),
-                          ],
                           SizedBox(height: 18.h),
                           SizedBox(
                             height: 50.h,
                             child: ElevatedButton.icon(
-                              onPressed: hasBalance ? _confirmLoad : null,
-                              icon: const Icon(Icons.phone_android),
+                              onPressed: hasBalance ? _reviewPurchase : null,
+                              icon: const Icon(Icons.arrow_forward),
                               label: Text(
-                                'Confirm load',
+                                'Review purchase',
                                 style: TextStyle(
                                   fontFamily: 'Montserrat',
                                   fontWeight: FontWeight.bold,
@@ -320,17 +312,18 @@ class _LoadState extends State<Load> {
                         ],
                       ),
                     ),
-                    if (!hasBalance) ...[
-                      SizedBox(height: 14.h),
-                      Text(
-                        'Add funds with Deposit before buying load.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.blueGrey.shade500,
-                          fontSize: 12.sp,
-                        ),
+                    SizedBox(height: 14.h),
+                    Text(
+                      hasBalance
+                          ? 'Demo only — the account balance and history will '
+                              'be updated; no real load will be purchased.'
+                          : 'Add funds to the demo account before buying load.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.blueGrey.shade500,
+                        fontSize: 12.sp,
                       ),
-                    ],
+                    ),
                   ],
                 ),
               ),

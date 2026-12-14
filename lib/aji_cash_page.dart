@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-
+import 'navbar/profile.dart';
 import 'navbar/transaction_history.dart';
 
 class AjiCashPage extends StatelessWidget {
@@ -61,7 +61,6 @@ class AjiCashPage extends StatelessWidget {
             ),
             selectedIndex: selectedIndex,
             onDestinationSelected: (index) {
-              if (index == selectedIndex && index != 0) return;
               if (index == 0) {
                 Navigator.of(context).popUntil((route) => route.isFirst);
               }
@@ -74,7 +73,7 @@ class AjiCashPage extends StatelessWidget {
               if (index == 2) {
                 Navigator.pushReplacement(
                   context,
-                  MaterialPageRoute(builder: (_) => const _ProfilePage()),
+                  MaterialPageRoute(builder: (_) => const Profile()),
                 );
               }
             },
@@ -94,11 +93,4 @@ class AjiCashPage extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ProfilePage extends StatelessWidget {
-  const _ProfilePage();
-  @override
-  Widget build(BuildContext context) =>
-      const AjiCashPage(title: 'Profile', selectedIndex: 2);
 }

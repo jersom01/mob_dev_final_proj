@@ -4,7 +4,7 @@ import 'dashboard_screens/borrow.dart';
 import 'dashboard_screens/send.dart';
 import 'dashboard_screens/load.dart';
 import 'dashboard_screens/transfer.dart';
-import 'dashboard_screens/invest.dart';
+import 'dashboard_screens/ajinvest.dart';
 import 'dashboard_screens/rewards.dart';
 import 'dashboard_screens/deposit.dart';
 import 'navbar/profile.dart';
@@ -17,9 +17,6 @@ void main() {
       designSize: const Size(390, 844),
       minTextAdapt: true,
       splitScreenMode: true,
-      // .sp must not scale by window width: on desktop/web the browser is much
-      // wider than the 390px design, which made all text ~2.7x too large.
-      fontSizeResolver: FontSizeResolvers.height,
       builder: (context, child) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
@@ -239,10 +236,6 @@ class _MyWidgetState extends State<MyWidget> {
                                 _accountHandler.updateAccountBalance(
                                   _accountHandler.accountBalance + amount,
                                 );
-                                _accountHandler.transactionHistory(
-                                  'Borrowed \$${amount.toStringAsFixed(2)} from '
-                                  '$provider',
-                                );
                                 _borrowedByProvider[provider] =
                                     (_borrowedByProvider[provider] ?? 0) +
                                     amount;
@@ -254,8 +247,8 @@ class _MyWidgetState extends State<MyWidget> {
                     ),
                     _actionButton(
                       icon: Icons.trending_up,
-                      label: 'Invest',
-                      onPressed: () => _openPage(const Invest()),
+                      label: 'AjInvest',
+                      onPressed: () => _openPage(const AjInvest()),
                     ),
                     _actionButton(
                       icon: Icons.card_giftcard,
