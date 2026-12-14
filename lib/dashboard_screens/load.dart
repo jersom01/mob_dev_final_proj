@@ -1,4 +1,3 @@
-// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -20,82 +19,92 @@ class _LoadState extends State<Load> {
 
   void _reviewPurchase() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+
     FocusScope.of(context).unfocus();
 
-    final phone = _phoneController.text.trim().replaceAll(RegExp(r'[\s-]'), '');
+    final phone = _phoneController.text
+        .trim()
+        .replaceAll(RegExp(r'[\s-]'), '');
+
     final amount = double.parse(_amountController.text.trim());
-    final canConfirm = amount <= _accountHandler.accountBalance;
+    final availableBalance = _accountHandler.accountBalance;
+    final canConfirm = amount <= availableBalance;
 
     showDialog<void>(
       context: context,
-      builder:
-          (dialogContext) => AlertDialog(
-            scrollable: true,
-            backgroundColor: Colors.blueGrey.shade900,
-            title: Text(
-              'Load purchase preview',
-              style: TextStyle(
-                color: Colors.blueGrey.shade100,
-                fontFamily: 'Montserrat',
-                fontWeight: FontWeight.bold,
-                fontSize: 20.sp,
-              ),
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                PreviewDetail('Mobile number', phone),
-                SizedBox(height: 10.h),
-                PreviewDetail('Load amount', '\$${amount.toStringAsFixed(2)}'),
-                SizedBox(height: 10.h),
-                PreviewDetail(
-                  'Available balance',
-                  '\$${_accountHandler.accountBalance.toStringAsFixed(2)}',
-                ),
-                SizedBox(height: 16.h),
-                if (!canConfirm)
-                  const Text(
-                    'Insufficient balance. Deposit funds or enter a smaller amount.',
-                    style: TextStyle(color: Colors.orangeAccent),
-                  ),
-                Text(
-                  'Confirming deducts from the account and records the purchase',
-                  style: TextStyle(
-                    color: Colors.blueGrey.shade300,
-                    fontSize: 13.sp,
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: Text(
-                  'Cancel',
-                  style: TextStyle(
-                    color: Colors.blueGrey.shade200,
-                    fontFamily: 'Montserrat',
-                  ),
-                ),
-              ),
-              ElevatedButton(
-                onPressed:
-                    !canConfirm
-                        ? null
-                        : () => _confirmPurchase(
-                          dialogContext,
-                          phone: phone,
-                          amount: amount,
-                        ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blueGrey.shade300,
-                  foregroundColor: Colors.black,
-                ),
-                child: const Text('Confirm purchase'),
-              ),
-            ],
+      builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        backgroundColor: Colors.blueGrey.shade900,
+        title: Text(
+          'Confirm load purchase',
+          style: TextStyle(
+            color: Colors.blueGrey.shade100,
+            fontFamily: 'Montserrat',
+            fontWeight: FontWeight.bold,
+            fontSize: 20.sp,
           ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _previewRow('Mobile number', phone),
+            SizedBox(height: 10.h),
+            _previewRow(
+              'Load amount',
+              '\$${amount.toStringAsFixed(2)}',
+            ),
+            SizedBox(height: 10.h),
+            _previewRow(
+              'Available balance',
+              '\$${availableBalance.toStringAsFixed(2)}',
+            ),
+            SizedBox(height: 16.h),
+
+            if (!canConfirm)
+              const Text(
+                'Insufficient balance. Deposit funds or enter a smaller amount.',
+                style: TextStyle(
+                  color: Colors.orangeAccent,
+                ),
+              ),
+
+            Text(
+              'Please review your purchase details before confirming.',
+              style: TextStyle(
+                color: Colors.blueGrey.shade300,
+                fontSize: 13.sp,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: Colors.blueGrey.shade200,
+                fontFamily: 'Montserrat',
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: canConfirm
+                ? () => _confirmPurchase(
+                      dialogContext,
+                      phone: phone,
+                      amount: amount,
+                    )
+                : null,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.blueGrey.shade300,
+              foregroundColor: Colors.black,
+            ),
+            child: const Text('Confirm purchase'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -104,13 +113,18 @@ class _LoadState extends State<Load> {
     required String phone,
     required double amount,
   }) {
-    if (ModalRoute.of(dialogContext)?.isCurrent != true) return;
     final currentBalance = _accountHandler.accountBalance;
+
     final debited = _accountHandler.debitAccountBalance(
       amount,
       'Mobile load \$${amount.toStringAsFixed(2)} for $phone',
     );
+
     if (!debited) {
+      Navigator.pop(dialogContext);
+
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -121,16 +135,46 @@ class _LoadState extends State<Load> {
             ),
           ),
         );
+
       return;
     }
 
     Navigator.pop(dialogContext);
+
+    if (!mounted) return;
+
     setState(() {});
+
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(content: Text('Load purchase completed.')),
+        const SnackBar(
+          content: Text('Load purchase completed successfully.'),
+        ),
       );
+  }
+
+  Widget _previewRow(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.blueGrey.shade400,
+            fontSize: 12.sp,
+          ),
+        ),
+        SizedBox(height: 3.h),
+        Text(
+          value,
+          style: TextStyle(
+            color: Colors.blueGrey.shade100,
+            fontSize: 15.sp,
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -143,12 +187,13 @@ class _LoadState extends State<Load> {
   @override
   Widget build(BuildContext context) {
     final hasBalance = _accountHandler.accountBalance > 0;
+
     return AjiCashPage(
+      title: 'Load',
       bottomAction: ReviewButton(
         label: 'Review purchase',
         onPressed: _reviewPurchase,
       ),
-      title: 'Load',
       body: SafeArea(
         child: SingleChildScrollView(
           padding: EdgeInsets.all(16.r),
@@ -169,7 +214,9 @@ class _LoadState extends State<Load> {
                         fontSize: 24.sp,
                       ),
                     ),
+
                     SizedBox(height: 6.h),
+
                     Text(
                       'Enter the mobile number and load amount.',
                       style: TextStyle(
@@ -177,7 +224,9 @@ class _LoadState extends State<Load> {
                         fontSize: 14.sp,
                       ),
                     ),
+
                     SizedBox(height: 8.h),
+
                     Text(
                       'Available balance: '
                       '\$${_accountHandler.accountBalance.toStringAsFixed(2)}',
@@ -186,11 +235,15 @@ class _LoadState extends State<Load> {
                         fontSize: 14.sp,
                       ),
                     ),
+
                     SizedBox(height: 20.h),
+
                     Container(
                       padding: EdgeInsets.all(16.r),
                       decoration: BoxDecoration(
-                        color: Colors.blueGrey.shade800.withValues(alpha: 0.35),
+                        color: Colors.blueGrey.shade800.withValues(
+                          alpha: 0.35,
+                        ),
                         borderRadius: BorderRadius.circular(16.r),
                         border: Border.all(
                           color: Colors.blueGrey.shade700,
@@ -200,6 +253,7 @@ class _LoadState extends State<Load> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          // Mobile number
                           TextFormField(
                             controller: _phoneController,
                             keyboardType: TextInputType.phone,
@@ -218,16 +272,23 @@ class _LoadState extends State<Load> {
                                 RegExp(r'[\s-]'),
                                 '',
                               );
-                              if (!RegExp(r'^\+?\d{8,15}$').hasMatch(phone)) {
+
+                              if (!RegExp(r'^\+?\d{8,15}$')
+                                  .hasMatch(phone)) {
                                 return 'Enter a valid mobile number.';
                               }
+
                               return null;
                             },
                           ),
+
                           SizedBox(height: 16.h),
+
+                          // Load amount
                           TextFormField(
                             controller: _amountController,
-                            keyboardType: const TextInputType.numberWithOptions(
+                            keyboardType:
+                                const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
                             textInputAction: TextInputAction.done,
@@ -244,22 +305,27 @@ class _LoadState extends State<Load> {
                               final amount = double.tryParse(
                                 value?.trim() ?? '',
                               );
+
                               if (amount == null ||
                                   !amount.isFinite ||
                                   amount <= 0) {
                                 return 'Enter an amount greater than 0.';
                               }
+
                               return null;
                             },
                           ),
                         ],
                       ),
                     ),
+
                     SizedBox(height: 14.h),
+
                     Text(
                       hasBalance
-                          ? 'Account Balance and transaction history will be updated.'
-                          : 'Add funds to the account before buying load.',
+                          ? 'Your account balance and transaction history '
+                              'will be updated after purchase.'
+                          : 'Add funds to your account before purchasing load.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.blueGrey.shade500,

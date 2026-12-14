@@ -1,4 +1,5 @@
-// ignore: deprecated_member_use
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -14,135 +15,340 @@ class Deposit extends StatefulWidget {
 
 class _DepositState extends State<Deposit> {
   final _formKey = GlobalKey<FormState>();
-  final _accountIdController = TextEditingController();
   final _amountController = TextEditingController();
   final _accountHandler = AccountHandler();
+
+  String _method = 'Over the counter';
+  String _referenceCode = _generateReferenceCode();
   bool _processing = false;
 
+  static String _generateReferenceCode() {
+    final number = Random().nextInt(900000) + 100000;
+    return 'AJC-$number';
+  }
+
+  InputDecoration _inputDecoration({
+    required String label,
+    required String hint,
+    required IconData icon,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      prefixIcon: Icon(icon, color: Colors.blueGrey.shade300),
+      labelStyle: TextStyle(
+        color: Colors.blueGrey.shade200,
+        fontFamily: 'Montserrat',
+        fontSize: 14.sp,
+      ),
+      hintStyle: TextStyle(
+        color: Colors.blueGrey.shade500,
+        fontSize: 14.sp,
+      ),
+      filled: true,
+      fillColor: Colors.blueGrey.shade900,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12.r),
+        borderSide: BorderSide(color: Colors.blueGrey.shade700),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12.r),
+        borderSide: BorderSide(color: Colors.blueGrey.shade700),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12.r),
+        borderSide: BorderSide(
+          color: Colors.blueGrey.shade300,
+          width: 1.5.w,
+        ),
+      ),
+    );
+  }
+
   String? _validateAmount(String? value) {
-    final text = value?.trim() ?? '';
-    if (text.isEmpty) return 'Enter a deposit amount.';
-    final amount = double.tryParse(text);
+    final amount = double.tryParse(value?.trim() ?? '');
+
     if (amount == null || !amount.isFinite || amount <= 0) {
       return 'Enter an amount greater than 0.';
     }
-    final balance = _accountHandler.accountBalance;
-    if (!balance.isFinite || balance < 0 || !(balance + amount).isFinite) {
-      return 'The resulting balance must be finite.';
+
+    final newBalance = _accountHandler.accountBalance + amount;
+
+    if (!newBalance.isFinite) {
+      return 'Amount is too large.';
     }
+
     return null;
   }
 
-  Future<void> _reviewDeposit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    FocusScope.of(context).unfocus();
-    final accountId = _accountIdController.text.trim();
-    final amount = double.parse(_amountController.text.trim());
-    final balance = _accountHandler.accountBalance;
-    await showDialog<void>(
-      context: context,
-      builder:
-          (dialogContext) => AlertDialog(
-            scrollable: true,
-            backgroundColor: Colors.blueGrey.shade900,
-            title: Text(
-              'Review kiosk payment',
+  Widget _methodDetails(String amountText) {
+    if (_method == 'Bank transfer') {
+      return Container(
+        padding: EdgeInsets.all(12.r),
+        decoration: BoxDecoration(
+          color: Colors.blueGrey.shade800.withValues(alpha: 0.35),
+          borderRadius: BorderRadius.circular(12.r),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Deposit to your account:',
+              style: TextStyle(
+                color: Colors.blueGrey.shade300,
+                fontSize: 13.sp,
+              ),
+            ),
+            SizedBox(height: 4.h),
+            Text(
+              'AjiCash •• 8901',
               style: TextStyle(
                 color: Colors.blueGrey.shade100,
                 fontFamily: 'Montserrat',
                 fontWeight: FontWeight.bold,
-                fontSize: 20.sp,
+                fontSize: 17.sp,
               ),
             ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                PreviewDetail('AjiCash account ID', accountId),
-                SizedBox(height: 10.h),
-                PreviewDetail('Cash to pay', '\$${amount.toStringAsFixed(2)}'),
-                SizedBox(height: 10.h),
-                PreviewDetail(
-                  'Balance after payment',
-                  '\$${(balance + amount).toStringAsFixed(2)}',
-                ),
+            SizedBox(height: 8.h),
+            Text(
+              'After transferring $amountText from your bank, '
+              'confirm the payment below to update your balance.',
+              style: TextStyle(
+                color: Colors.blueGrey.shade300,
+                fontSize: 13.sp,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: EdgeInsets.all(12.r),
+      decoration: BoxDecoration(
+        color: Colors.blueGrey.shade800.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(12.r),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Your payment reference code:',
+            style: TextStyle(
+              color: Colors.blueGrey.shade300,
+              fontSize: 13.sp,
+            ),
+          ),
+          SizedBox(height: 4.h),
+          Text(
+            _referenceCode,
+            style: TextStyle(
+              color: Colors.blueGrey.shade100,
+              fontFamily: 'Montserrat',
+              fontWeight: FontWeight.bold,
+              fontSize: 20.sp,
+            ),
+          ),
+          SizedBox(height: 10.h),
+          Text(
+            '1. Go to a partner outlet.',
+            style: TextStyle(
+              color: Colors.blueGrey.shade200,
+              fontSize: 13.sp,
+            ),
+          ),
+          SizedBox(height: 4.h),
+          Text(
+            '2. Present the code and pay $amountText in cash.',
+            style: TextStyle(
+              color: Colors.blueGrey.shade200,
+              fontSize: 13.sp,
+            ),
+          ),
+          SizedBox(height: 4.h),
+          Text(
+            '3. Confirm your payment below.',
+            style: TextStyle(
+              color: Colors.blueGrey.shade200,
+              fontSize: 13.sp,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _reviewDeposit() async {
+    if (_processing) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    FocusScope.of(context).unfocus();
+
+    final amount = double.parse(_amountController.text.trim());
+    final balance = _accountHandler.accountBalance;
+    final newBalance = balance + amount;
+    final methodDetails = _method == 'Over the counter'
+        ? 'Over the counter'
+        : 'Bank transfer';
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          scrollable: true,
+          backgroundColor: Colors.blueGrey.shade900,
+          title: Text(
+            'Review cash-in',
+            style: TextStyle(
+              color: Colors.blueGrey.shade100,
+              fontFamily: 'Montserrat',
+              fontWeight: FontWeight.bold,
+              fontSize: 20.sp,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PreviewDetail('Payment method', methodDetails),
+              SizedBox(height: 10.h),
+              if (_method == 'Over the counter') ...[
+                PreviewDetail('Reference code', _referenceCode),
+              ] else ...[
+                const PreviewDetail('Deposit account', 'AjiCash •• 8901'),
               ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: Text(
-                  'Cancel',
-                  style: TextStyle(
-                    color: Colors.blueGrey.shade200,
-                    fontFamily: 'Montserrat',
-                  ),
-                ),
+              SizedBox(height: 10.h),
+              PreviewDetail(
+                'Cash-in amount',
+                '\$${amount.toStringAsFixed(2)}',
               ),
-              ElevatedButton(
-                onPressed: () => _confirmDeposit(dialogContext, amount),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blueGrey.shade300,
-                  foregroundColor: Colors.black,
+              SizedBox(height: 10.h),
+              PreviewDetail(
+                'Current balance',
+                '\$${balance.toStringAsFixed(2)}',
+              ),
+              SizedBox(height: 10.h),
+              PreviewDetail(
+                'New balance',
+                '\$${newBalance.toStringAsFixed(2)}',
+              ),
+              SizedBox(height: 12.h),
+              Text(
+                'Only confirm if you have completed the payment.',
+                style: TextStyle(
+                  color: Colors.blueGrey.shade300,
+                  fontSize: 12.sp,
                 ),
-                child: const Text('Confirm cash payment'),
               ),
             ],
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                  color: Colors.blueGrey.shade200,
+                  fontFamily: 'Montserrat',
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () => _confirmDeposit(dialogContext, amount),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.blueGrey.shade300,
+                foregroundColor: Colors.black,
+              ),
+              child: const Text('Confirm cash-in'),
+            ),
+          ],
+        );
+      },
     );
+
     _processing = false;
   }
 
   void _confirmDeposit(BuildContext dialogContext, double amount) {
     if (_processing) return;
     _processing = true;
+
     final balance = _accountHandler.accountBalance;
     final newBalance = balance + amount;
+
     if (!amount.isFinite ||
         amount <= 0 ||
         !balance.isFinite ||
         balance < 0 ||
         !newBalance.isFinite) {
       Navigator.pop(dialogContext);
-      _formKey.currentState?.validate();
+
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('Unable to deposit this amount.')),
+          const SnackBar(
+            content: Text('Unable to process this deposit.'),
+          ),
         );
+
+      _processing = false;
       return;
     }
+
+    final methodDetails = _method == 'Over the counter'
+        ? 'Over the counter (ref: $_referenceCode)'
+        : 'Bank transfer';
+
     _accountHandler.updateAccountBalance(newBalance);
     _accountHandler.transactionHistory(
-      'Deposited \$${amount.toStringAsFixed(2)}',
+      'Cash-in \$${amount.toStringAsFixed(2)} via $methodDetails',
     );
+
     Navigator.pop(dialogContext);
-    _amountController.clear();
-    setState(() {});
+
+    setState(() {
+      _amountController.clear();
+      _referenceCode = _generateReferenceCode();
+    });
+
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
-          content: Text('Cash payment confirmed. Wallet balance updated.'),
+        SnackBar(
+          content: Text(
+            'Added \$${amount.toStringAsFixed(2)} via $_method.',
+          ),
         ),
       );
   }
 
   @override
   void dispose() {
-    _accountIdController.dispose();
     _amountController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final entered = double.tryParse(_amountController.text.trim());
+
+    final hasAmount =
+        entered != null && entered > 0 && entered.isFinite;
+
+    final amountText = hasAmount
+        ? '\$${entered.toStringAsFixed(2)}'
+        : 'the amount';
+
+    final previewBalance = hasAmount
+        ? _accountHandler.accountBalance + entered
+        : null;
+
     return AjiCashPage(
+      title: 'Deposit',
       bottomAction: ReviewButton(
-        label: 'Review cash payment',
+        label: 'Review cash-in',
         onPressed: _reviewDeposit,
       ),
-      title: 'Deposit',
       body: SafeArea(
         child: SingleChildScrollView(
           padding: EdgeInsets.all(16.r),
@@ -155,7 +361,7 @@ class _DepositState extends State<Deposit> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'Convenience-store cash-in',
+                      'Cash in',
                       style: TextStyle(
                         color: Colors.blueGrey.shade100,
                         fontFamily: 'Montserrat',
@@ -165,55 +371,29 @@ class _DepositState extends State<Deposit> {
                     ),
                     SizedBox(height: 6.h),
                     Text(
-                      'Go to a convenience store with a payment kiosk. On the kiosk, '
-                      'choose AjiCash cash-in, enter your account ID and amount, '
-                      'then pay in cash and keep your receipt.',
+                      'Add money to your AjiCash balance. '
+                      'Choose over the counter or bank transfer '
+                      'as your cash-in method.',
                       style: TextStyle(
                         color: Colors.blueGrey.shade400,
                         fontSize: 14.sp,
                       ),
                     ),
-                    SizedBox(height: 20.h),
-                    Container(
-                      padding: EdgeInsets.all(15.r),
-                      decoration: BoxDecoration(
-                        color: Colors.blueGrey.shade500,
-                        borderRadius: BorderRadius.circular(15.r),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Your AjiCash Balance:',
-                            style: TextStyle(
-                              fontFamily: 'Montserrat',
-                              fontSize: 16.sp,
-                            ),
-                          ),
-                          SizedBox(height: 4.h),
-                          Text(
-                            '\$${_accountHandler.accountBalance.toStringAsFixed(2)}',
-                            style: TextStyle(
-                              fontSize: 34.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(height: 20.h),
+                    SizedBox(height: 8.h),
                     Text(
-                      'Your AjiCash account ID: ${_accountHandler.accountId}',
+                      'Current balance: '
+                      '\$${_accountHandler.accountBalance.toStringAsFixed(2)}',
                       style: TextStyle(
                         color: Colors.blueGrey.shade200,
                         fontSize: 14.sp,
                       ),
                     ),
-                    SizedBox(height: 12.h),
+                    SizedBox(height: 20.h),
                     Container(
                       padding: EdgeInsets.all(16.r),
                       decoration: BoxDecoration(
-                        color: Colors.blueGrey.shade800.withValues(alpha: 0.35),
+                        color: Colors.blueGrey.shade800
+                            .withValues(alpha: 0.35),
                         borderRadius: BorderRadius.circular(16.r),
                         border: Border.all(
                           color: Colors.blueGrey.shade700,
@@ -223,78 +403,74 @@ class _DepositState extends State<Deposit> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          TextFormField(
-                            controller: _accountIdController,
-                            textInputAction: TextInputAction.next,
+                          DropdownButtonFormField<String>(
+                            value: _method,
+                            decoration: _inputDecoration(
+                              label: 'Cash-in method',
+                              hint: 'Choose how to add money',
+                              icon: Icons.account_balance,
+                            ),
+                            dropdownColor: Colors.blueGrey.shade900,
                             style: TextStyle(
                               color: Colors.blueGrey.shade100,
                               fontSize: 15.sp,
                             ),
-                            decoration: InputDecoration(
-                              labelText: 'AjiCash account ID',
-                              labelStyle: TextStyle(
-                                color: Colors.blueGrey.shade200,
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'Over the counter',
+                                child: Text('Over the counter'),
                               ),
-                              prefixIcon: Icon(
-                                Icons.badge_outlined,
-                                color: Colors.blueGrey.shade300,
+                              DropdownMenuItem(
+                                value: 'Bank transfer',
+                                child: Text('Bank transfer'),
                               ),
-                              filled: true,
-                              fillColor: Colors.blueGrey.shade900,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12.r),
-                              ),
-                            ),
-                            validator:
-                                (value) =>
-                                    value?.trim() == _accountHandler.accountId
-                                        ? null
-                                        : 'Enter the AjiCash account ID shown above.',
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() => _method = value);
+                              }
+                            },
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Select a cash-in method.';
+                              }
+                              return null;
+                            },
                           ),
                           SizedBox(height: 16.h),
                           TextFormField(
                             controller: _amountController,
-                            keyboardType: const TextInputType.numberWithOptions(
+                            keyboardType:
+                                const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
+                            textInputAction: TextInputAction.done,
+                            onChanged: (_) => setState(() {}),
                             validator: _validateAmount,
                             style: TextStyle(
                               color: Colors.blueGrey.shade100,
                               fontSize: 15.sp,
                             ),
-                            decoration: InputDecoration(
-                              hintText: '0.00',
-                              hintStyle: TextStyle(
-                                color: Colors.blueGrey.shade500,
-                                fontSize: 14.sp,
-                              ),
-                              prefixText: '\$ ',
-                              labelText: 'Cash-in amount',
-                              labelStyle: TextStyle(
-                                color: Colors.blueGrey.shade200,
-                                fontFamily: 'Montserrat',
-                                fontSize: 14.sp,
-                              ),
-                              prefixIcon: Icon(
-                                Icons.payments_outlined,
+                            decoration: _inputDecoration(
+                              label: 'Amount to cash in',
+                              hint: '0.00',
+                              icon: Icons.payments_outlined,
+                            ).copyWith(prefixText: '\$ '),
+                          ),
+                          SizedBox(height: 16.h),
+                          _methodDetails(amountText),
+                          if (previewBalance != null &&
+                              previewBalance.isFinite) ...[
+                            SizedBox(height: 12.h),
+                            Text(
+                              'New balance: '
+                              '\$${previewBalance.toStringAsFixed(2)}',
+                              style: TextStyle(
                                 color: Colors.blueGrey.shade300,
-                              ),
-                              filled: true,
-                              fillColor: Colors.blueGrey.shade900,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12.r),
-                                borderSide: BorderSide(
-                                  color: Colors.blueGrey.shade700,
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12.r),
-                                borderSide: BorderSide(
-                                  color: Colors.blueGrey.shade700,
-                                ),
+                                fontSize: 14.sp,
                               ),
                             ),
-                          ),
+                          ],
                         ],
                       ),
                     ),

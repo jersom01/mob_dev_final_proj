@@ -1,7 +1,7 @@
 class AccountHandler {
-  static final AccountHandler _demoUser = AccountHandler._();
+  static final AccountHandler _User = AccountHandler._();
 
-  /// Demo reward codes and the wallet credit each one is worth.
+  /// reward codes and the wallet credit each one is worth.
   static const rewardCodes = <String, double>{
     'AJI5': 5.0,
     'WELCOME10': 10.0,
@@ -16,7 +16,7 @@ class AccountHandler {
   final List<Map<String, dynamic>> _transactionHistory = [];
   final Set<String> _redeemedCodes = {};
 
-  factory AccountHandler() => _demoUser;
+  factory AccountHandler() => _User;
 
   /// Normalizes a user supplied code so it matches the keys of [rewardCodes].
   static String normalizeCode(String code) => code.trim().toUpperCase();

@@ -1,4 +1,3 @@
-// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -21,83 +20,154 @@ class Borrow extends StatefulWidget {
 class _BorrowState extends State<Borrow> {
   final _emailController = TextEditingController();
   final _amountController = TextEditingController();
+  final _accountHandler = AccountHandler();
+
   bool _confirming = false;
 
-  Future<void> _reviewLoan(BuildContext dialogContext, String provider) async {
+  Future<void> _reviewLoan(
+    BuildContext dialogContext,
+    String provider,
+  ) async {
     if (_confirming) return;
+
     final email = _emailController.text.trim();
     final amountText = _amountController.text.trim().replaceAll(',', '');
     final amount = double.tryParse(amountText);
+
     final validGmail = RegExp(
       r'^[A-Za-z0-9._%+-]+@gmail\.com$',
     ).hasMatch(email);
+
     final alreadyBorrowed = widget.borrowedByProvider[provider] ?? 0;
     final remainingLimit = 50000 - alreadyBorrowed;
+    final balance = _accountHandler.accountBalance;
 
     String? error;
+
     if (!validGmail) {
       error = 'Enter a valid Gmail address.';
     } else if (amount == null || !amount.isFinite || amount <= 0) {
       error = 'Enter a valid amount greater than 0.';
-    } else if (!(AccountHandler().accountBalance + amount).isFinite) {
-      error = 'The resulting balance must be finite.';
-    } else if (amount > remainingLimit) {
+    } else if (!balance.isFinite || balance < 0 ||
+        !(balance + amount).isFinite) {
+      error = 'Unable to process this loan amount.';
+    } else if (amount > remainingLimit || remainingLimit <= 0) {
       error =
-          'This provider has only ${remainingLimit.toStringAsFixed(2)} remaining.';
+          'This provider has only '
+          '\$${remainingLimit.toStringAsFixed(2)} remaining.';
     }
 
-    final messenger = ScaffoldMessenger.of(context);
     if (error != null) {
-      messenger
+      ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(error)));
+        ..showSnackBar(
+          SnackBar(content: Text(error)),
+        );
       return;
     }
 
     _confirming = true;
+
     final confirmed = await showDialog<bool>(
       context: dialogContext,
-      builder:
-          (previewContext) => AlertDialog(
-            title: const Text('Loan preview'),
-            content: Text(
-              'Provider: $provider\n'
-              'Email: $email\n'
-              'Amount: \$${amount!.toStringAsFixed(2)}\n\n'
+      builder: (previewContext) {
+        return AlertDialog(
+          backgroundColor: Colors.blueGrey.shade900,
+          title: Text(
+            'Loan preview',
+            style: TextStyle(
+              color: Colors.blueGrey.shade100,
+              fontFamily: 'Montserrat',
+              fontWeight: FontWeight.bold,
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(previewContext),
-                child: const Text('Back'),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _previewRow('Provider', provider),
+              SizedBox(height: 10.h),
+              _previewRow('Email', email),
+              SizedBox(height: 10.h),
+              _previewRow(
+                'Loan amount',
+                '\$${amount!.toStringAsFixed(2)}',
               ),
-              FilledButton(
-                onPressed: () {
-                  if (ModalRoute.of(previewContext)?.isCurrent == true) {
-                    Navigator.pop(previewContext, true);
-                  }
-                },
-                child: const Text('Confirm loan'),
+              SizedBox(height: 10.h),
+              _previewRow(
+                'Remaining provider limit',
+                '\$${(remainingLimit - amount).toStringAsFixed(2)}',
               ),
             ],
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(previewContext, false),
+              child: Text(
+                'Back',
+                style: TextStyle(color: Colors.blueGrey.shade200),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(previewContext, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.blueGrey.shade300,
+                foregroundColor: Colors.black,
+              ),
+              child: const Text('Confirm loan'),
+            ),
+          ],
+        );
+      },
     );
+
     if (!mounted || !dialogContext.mounted) return;
+
     if (confirmed != true) {
       _confirming = false;
       return;
     }
+
     widget.onLoanConfirmed?.call(provider, amount!);
+
     Navigator.pop(dialogContext);
-    messenger
+
+    ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         const SnackBar(
           content: Text(
-            'check your gmail for loan payment deadline and details',
+            'Check your Gmail for loan payment deadline and details.',
           ),
           duration: Duration(seconds: 5),
         ),
       );
+
+    _confirming = false;
+  }
+
+  Widget _previewRow(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.blueGrey.shade400,
+            fontSize: 12.sp,
+          ),
+        ),
+        SizedBox(height: 3.h),
+        Text(
+          value,
+          style: TextStyle(
+            color: Colors.blueGrey.shade100,
+            fontSize: 15.sp,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
   }
 
   Future<void> _openLoanDialog({
@@ -108,21 +178,25 @@ class _BorrowState extends State<Borrow> {
   }) async {
     _emailController.clear();
     _amountController.clear();
-
     _confirming = false;
+
     await showDialog<void>(
       context: context,
       barrierDismissible: true,
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: Colors.blueGrey.shade500,
-          insetPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 24.h),
+          insetPadding: EdgeInsets.symmetric(
+            horizontal: 16.w,
+            vertical: 24.h,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16.r),
           ),
           child: SingleChildScrollView(
             padding: EdgeInsets.all(16.r),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            keyboardDismissBehavior:
+                ScrollViewKeyboardDismissBehavior.onDrag,
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: 420.w),
               child: Column(
@@ -135,6 +209,7 @@ class _BorrowState extends State<Borrow> {
                         image,
                         width: imageSize.w,
                         height: imageSize.w,
+                        fit: BoxFit.contain,
                       ),
                       SizedBox(width: 10.w),
                       Expanded(
@@ -163,6 +238,7 @@ class _BorrowState extends State<Borrow> {
                   TextField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
                     style: TextStyle(
                       color: Colors.blueGrey.shade100,
                       fontSize: 16.sp,
@@ -197,6 +273,7 @@ class _BorrowState extends State<Borrow> {
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
+                    textInputAction: TextInputAction.done,
                     style: TextStyle(
                       color: Colors.blueGrey.shade100,
                       fontSize: 16.sp,
@@ -220,7 +297,10 @@ class _BorrowState extends State<Borrow> {
                   SizedBox(
                     height: 50.h,
                     child: ElevatedButton(
-                      onPressed: () => _reviewLoan(dialogContext, provider),
+                      onPressed: () => _reviewLoan(
+                        dialogContext,
+                        provider,
+                      ),
                       style: ElevatedButton.styleFrom(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10.r),
@@ -265,15 +345,17 @@ class _BorrowState extends State<Borrow> {
           borderRadius: BorderRadius.circular(15.r),
         ),
         backgroundColor: Colors.blueGrey.shade200,
-        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+        padding: EdgeInsets.symmetric(
+          horizontal: 12.w,
+          vertical: 10.h,
+        ),
       ),
-      onPressed:
-          () => _openLoanDialog(
-            provider: provider,
-            image: image,
-            fontFamily: fontFamily,
-            imageSize: imageSize,
-          ),
+      onPressed: () => _openLoanDialog(
+        provider: provider,
+        image: image,
+        fontFamily: fontFamily,
+        imageSize: imageSize,
+      ),
       child: SizedBox(
         width: double.infinity,
         height: 90.h,
@@ -318,7 +400,11 @@ class _BorrowState extends State<Borrow> {
       appBar: AppBar(
         title: Row(
           children: [
-            Image.asset('images/koalalogo.png', width: 35.w, height: 35.w),
+            Image.asset(
+              'images/koalalogo.png',
+              width: 35.w,
+              height: 35.w,
+            ),
             SizedBox(width: 5.w),
             Text(
               'Borrow',
